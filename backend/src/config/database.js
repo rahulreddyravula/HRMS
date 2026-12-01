@@ -24,6 +24,8 @@ const detectTransactionSupport = async () => {
   }
 };
 
+const maskMongoUri = (uri) => uri.replace(/(\/\/[^:/?#]+:)[^@]+(@)/, '$1***$2');
+
 export const isTransactionSupported = () => transactionsSupported;
 
 export const connectDatabase = async () => {
@@ -39,16 +41,20 @@ export const connectDatabase = async () => {
 
   try {
     const connection = await mongoose.connect(env.mongodbUri, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 10000,
     });
 
     const { host, port, name } = connection.connection;
-    console.log(`[Database] Connected to MongoDB at ${host}:${port}/${name}`);
+    const hostPort = port ? `${host}:${port}` : host;
+    console.log(`[Database] Connected to MongoDB at ${hostPort}/${name}`);
 
     await detectTransactionSupport();
     return connection;
   } catch (error) {
-    console.error(`[Database] Failed to connect to MongoDB (${env.mongodbUri}):`, error.message);
+    console.error(
+      `[Database] Failed to connect to MongoDB (${maskMongoUri(env.mongodbUri)}):`,
+      error.message
+    );
     throw error;
   }
 };

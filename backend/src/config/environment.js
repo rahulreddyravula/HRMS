@@ -39,12 +39,6 @@ if (WEAK_SECRET_PATTERNS.some((pattern) => lowerSecret.includes(pattern))) {
   );
 }
 
-if (mongodbUri.startsWith('mongodb+srv://')) {
-  throw new Error(
-    'MongoDB Atlas (mongodb+srv://) is disabled. Configure MONGODB_URI for local MongoDB Community Server (e.g. mongodb://127.0.0.1:27017/peoplehub).'
-  );
-}
-
 const rawClientUrls = process.env.CLIENT_URL || 'http://localhost:5173';
 const allowedOrigins = rawClientUrls
   .split(',')

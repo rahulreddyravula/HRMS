@@ -66,7 +66,7 @@ The API will be available at `http://127.0.0.1:5000/api/v1`.
 |---|---|---|
 | `PORT` | HTTP server port | `5000` |
 | `NODE_ENV` | Runtime environment (`development` / `production`) | `development` |
-| `MONGODB_URI` | Local MongoDB connection string (Atlas `mongodb+srv://` is blocked) | `mongodb://127.0.0.1:27017/peoplehub` |
+| `MONGODB_URI` | MongoDB connection string (local or MongoDB Atlas `mongodb+srv://`) | `mongodb://127.0.0.1:27017/peoplehub` |
 | `CLIENT_URL` | Allowed frontend origin for CORS with credentials | `http://localhost:5173` |
 | `JWT_SECRET` | Secret key for signing JWT tokens (min 16 chars) | `<64-char-random-hex>` |
 | `JWT_EXPIRES_IN` | JWT & cookie lifetime | `1d` |
