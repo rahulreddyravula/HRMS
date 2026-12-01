@@ -1,0 +1,394 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='light'] {
+  --ph-primary-rgb: 79 70 229;
+  --ph-primary-hover-rgb: 67 56 202;
+  --ph-primary-light-rgb: 238 242 255;
+  --ph-secondary-rgb: 100 116 139;
+  --ph-bg-rgb: 248 250 252;
+  --ph-surface-rgb: 255 255 255;
+  --ph-surface-subtle-rgb: 248 250 252;
+  --ph-surface-hover-rgb: 241 245 249;
+  --ph-ink-rgb: 15 23 42;
+  --ph-muted-rgb: 100 116 139;
+  --ph-border-rgb: 226 232 240;
+  --ph-success-rgb: 22 163 74;
+  --ph-success-light-rgb: 220 252 231;
+  --ph-warning-rgb: 245 158 11;
+  --ph-warning-light-rgb: 254 243 199;
+  --ph-danger-rgb: 220 38 38;
+  --ph-danger-light-rgb: 254 226 226;
+
+  --ph-primary: #4f46e5;
+  --ph-primary-hover: #4338ca;
+  --ph-secondary: #64748b;
+  --ph-bg: #f8fafc;
+  --ph-surface: #ffffff;
+  --ph-ink: #0f172a;
+  --ph-muted: #64748b;
+  --ph-border: #e2e8f0;
+  --ph-success: #16a34a;
+  --ph-warning: #f59e0b;
+  --ph-danger: #dc2626;
+  --ph-scrollbar-thumb: #cbd5e1;
+  --ph-scrollbar-thumb-hover: #94a3b8;
+}
+
+.dark,
+[data-theme='dark'] {
+  --ph-primary-light-rgb: 49 46 129;
+  --ph-secondary-rgb: 148 163 184;
+  --ph-bg-rgb: 11 17 32;
+  --ph-surface-rgb: 15 23 42;
+  --ph-surface-subtle-rgb: 30 41 59;
+  --ph-surface-hover-rgb: 51 65 85;
+  --ph-ink-rgb: 248 250 252;
+  --ph-muted-rgb: 148 163 184;
+  --ph-border-rgb: 51 65 85;
+  --ph-success-rgb: 34 197 94;
+  --ph-success-light-rgb: 20 83 45;
+  --ph-warning-rgb: 251 191 36;
+  --ph-warning-light-rgb: 120 53 15;
+  --ph-danger-rgb: 248 113 113;
+  --ph-danger-light-rgb: 127 29 29;
+
+  --ph-bg: #0b1120;
+  --ph-surface: #0f172a;
+  --ph-ink: #f8fafc;
+  --ph-muted: #94a3b8;
+  --ph-border: #334155;
+  --ph-success: #22c55e;
+  --ph-warning: #fbbf24;
+  --ph-danger: #f87171;
+  --ph-scrollbar-thumb: #475569;
+  --ph-scrollbar-thumb-hover: #64748b;
+}
+
+[data-accent='indigo'] {
+  --ph-primary-rgb: 79 70 229;
+  --ph-primary-hover-rgb: 67 56 202;
+  --ph-primary-light-rgb: 238 242 255;
+  --ph-primary: #4f46e5;
+  --ph-primary-hover: #4338ca;
+}
+
+.dark[data-accent='indigo'],
+[data-theme='dark'][data-accent='indigo'] {
+  --ph-primary-rgb: 129 140 248;
+  --ph-primary-hover-rgb: 99 102 241;
+  --ph-primary-light-rgb: 49 46 129;
+  --ph-primary: #818cf8;
+}
+
+[data-accent='blue'] {
+  --ph-primary-rgb: 37 99 235;
+  --ph-primary-hover-rgb: 29 78 216;
+  --ph-primary-light-rgb: 239 246 255;
+  --ph-primary: #2563eb;
+  --ph-primary-hover: #1d4ed8;
+}
+
+.dark[data-accent='blue'],
+[data-theme='dark'][data-accent='blue'] {
+  --ph-primary-rgb: 96 165 250;
+  --ph-primary-hover-rgb: 59 130 246;
+  --ph-primary-light-rgb: 30 58 138;
+  --ph-primary: #60a5fa;
+}
+
+[data-accent='emerald'] {
+  --ph-primary-rgb: 5 150 105;
+  --ph-primary-hover-rgb: 4 120 87;
+  --ph-primary-light-rgb: 236 253 245;
+  --ph-primary: #059669;
+  --ph-primary-hover: #047857;
+}
+
+.dark[data-accent='emerald'],
+[data-theme='dark'][data-accent='emerald'] {
+  --ph-primary-rgb: 52 211 153;
+  --ph-primary-hover-rgb: 16 185 129;
+  --ph-primary-light-rgb: 6 78 59;
+  --ph-primary: #34d399;
+}
+
+[data-accent='violet'] {
+  --ph-primary-rgb: 124 58 237;
+  --ph-primary-hover-rgb: 109 40 217;
+  --ph-primary-light-rgb: 245 243 255;
+  --ph-primary: #7c3aed;
+  --ph-primary-hover: #6d28d9;
+}
+
+.dark[data-accent='violet'],
+[data-theme='dark'][data-accent='violet'] {
+  --ph-primary-rgb: 167 139 250;
+  --ph-primary-hover-rgb: 139 92 246;
+  --ph-primary-light-rgb: 76 29 149;
+  --ph-primary: #a78bfa;
+}
+
+[data-accent='rose'] {
+  --ph-primary-rgb: 225 29 72;
+  --ph-primary-hover-rgb: 190 18 60;
+  --ph-primary-light-rgb: 255 241 242;
+  --ph-primary: #e11d48;
+  --ph-primary-hover: #be123c;
+}
+
+.dark[data-accent='rose'],
+[data-theme='dark'][data-accent='rose'] {
+  --ph-primary-rgb: 251 113 133;
+  --ph-primary-hover-rgb: 244 63 94;
+  --ph-primary-light-rgb: 136 19 55;
+  --ph-primary: #fb7185;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--ph-bg);
+    color: var(--ph-ink);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ph-scrollbar-thumb) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--ph-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ph-scrollbar-thumb-hover);
+  }
+}
+
+@layer components {
+  .ph-card {
+    @apply rounded-xl border border-border bg-surface shadow-card;
+  }
+
+  .ph-card-padded {
+    @apply rounded-xl border border-border bg-surface p-5 shadow-card;
+  }
+
+  .ph-card-section {
+    @apply rounded-xl border border-border bg-surface p-6 shadow-card;
+  }
+
+  .ph-auth-card {
+    @apply rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8;
+  }
+
+  .ph-filter-bar {
+    @apply rounded-xl border border-border bg-surface p-4 shadow-card;
+  }
+
+  .ph-empty-state {
+    @apply flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center;
+  }
+
+  .ph-error-state {
+    @apply flex flex-col items-center justify-center rounded-xl border border-red-200 bg-surface px-6 py-10 text-center dark:border-red-900/60;
+  }
+
+  .ph-page-title {
+    @apply text-xl font-bold tracking-tight text-ink sm:text-2xl;
+  }
+
+  .ph-page-subtitle {
+    @apply mt-1 text-sm text-muted;
+  }
+
+  .ph-section-title {
+    @apply text-base font-semibold text-ink;
+  }
+
+  .ph-label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+
+  .ph-control {
+    @apply block h-10 w-full rounded-lg border bg-surface px-3.5 text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-muted;
+  }
+
+  .ph-control-default {
+    @apply border-border focus:border-primary focus:ring-primary/20;
+  }
+
+  .ph-control-error {
+    @apply border-danger focus:border-danger focus:ring-danger/20;
+  }
+
+  .ph-textarea {
+    @apply block w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-muted;
+  }
+
+  .ph-select-trigger {
+    @apply flex items-center justify-between gap-2 text-left transition-colors;
+  }
+
+  .ph-select-trigger-sm {
+    @apply h-8 px-2.5 text-xs font-medium;
+  }
+
+  .ph-select-menu {
+    @apply overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-lg focus:outline-none;
+  }
+
+  .ph-select-option {
+    @apply flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors;
+  }
+
+  .ph-select-option-sm {
+    @apply px-2.5 py-1.5 text-xs;
+  }
+
+  .ph-select-option-selected {
+    @apply bg-primary-light font-medium text-primary;
+  }
+
+  .ph-select-option-active {
+    @apply bg-surface-subtle text-ink;
+  }
+
+  .ph-select-option-default {
+    @apply text-ink hover:bg-surface-subtle;
+  }
+
+  .ph-btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .ph-btn-primary {
+    @apply border border-transparent bg-primary text-white hover:bg-primary-hover focus-visible:ring-primary;
+  }
+
+  .ph-btn-secondary {
+    @apply border border-border bg-surface text-ink hover:bg-surface-subtle focus-visible:ring-slate-400;
+  }
+
+  .ph-btn-danger {
+    @apply border border-transparent bg-danger text-white hover:bg-red-700 focus-visible:ring-danger;
+  }
+
+  .ph-btn-success {
+    @apply border border-transparent bg-success text-white hover:bg-green-700 focus-visible:ring-success;
+  }
+
+  .ph-btn-ghost {
+    @apply border border-transparent bg-transparent text-muted hover:bg-surface-hover hover:text-ink focus-visible:ring-slate-400;
+  }
+
+  .ph-btn-sm {
+    @apply h-8 rounded-lg px-3 text-xs;
+  }
+
+  .ph-btn-md {
+    @apply h-10 rounded-lg px-4 text-sm;
+  }
+
+  .ph-btn-lg {
+    @apply h-11 rounded-lg px-5 text-sm;
+  }
+
+  .ph-badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .ph-badge-success {
+    @apply border-green-200 bg-success-light text-success dark:border-green-800/70;
+  }
+
+  .ph-badge-warning {
+    @apply border-amber-200 bg-warning-light text-amber-800 dark:border-amber-800/70 dark:text-amber-200;
+  }
+
+  .ph-badge-info {
+    @apply border-primary/25 bg-primary-light text-primary;
+  }
+
+  .ph-badge-neutral {
+    @apply border-border bg-surface-hover text-muted;
+  }
+
+  .ph-badge-danger {
+    @apply border-red-200 bg-danger-light text-danger dark:border-red-800/70;
+  }
+
+  .ph-modal-backdrop {
+    @apply fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-[2px] sm:p-6;
+  }
+
+  .ph-modal-panel {
+    @apply flex max-h-[86vh] w-full flex-col rounded-xl border border-border bg-surface shadow-2xl;
+  }
+
+  .ph-modal-header {
+    @apply flex shrink-0 items-start justify-between border-b border-border px-6 py-4;
+  }
+
+  .ph-modal-body {
+    @apply flex-1 overflow-y-auto px-6 py-4;
+  }
+
+  .ph-modal-footer {
+    @apply flex shrink-0 items-center justify-end gap-3 border-t border-border px-6 py-3.5;
+  }
+
+  .ph-table-shell {
+    @apply overflow-hidden rounded-xl border border-border bg-surface shadow-card;
+  }
+
+  .ph-table {
+    @apply min-w-full divide-y divide-border text-left text-sm;
+  }
+
+  .ph-thead {
+    @apply bg-surface-subtle;
+  }
+
+  .ph-th {
+    @apply whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+
+  .ph-tbody {
+    @apply divide-y divide-border bg-surface;
+  }
+
+  .ph-td {
+    @apply whitespace-nowrap px-4 py-3.5 text-sm text-ink;
+  }
+
+  .ph-nav-link {
+    @apply flex items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 text-sm font-medium transition-colors sm:px-3;
+  }
+
+  .ph-nav-link-active {
+    @apply bg-primary-light text-primary;
+  }
+
+  .ph-nav-link-inactive {
+    @apply text-muted hover:bg-surface-subtle hover:text-ink;
+  }
+}

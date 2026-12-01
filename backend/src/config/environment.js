@@ -1,0 +1,81 @@
+import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+const parsePositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+const WEAK_SECRET_PATTERNS = [
+  'replace_with',
+  'changeme',
+  'your_secret',
+  'jwt_secret',
+  'supersecret',
+  'password',
+  '123456',
+];
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+const mongodbUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/peoplehub';
+const jwtSecret = process.env.JWT_SECRET;
+
+if (!jwtSecret || jwtSecret.length < 32) {
+  throw new Error(
+    'JWT_SECRET environment variable must be set and at least 32 characters long.'
+  );
+}
+
+const lowerSecret = jwtSecret.toLowerCase();
+if (WEAK_SECRET_PATTERNS.some((pattern) => lowerSecret.includes(pattern))) {
+  throw new Error(
+    'JWT_SECRET appears to be a weak or placeholder value. Set a high-entropy random secret.'
+  );
+}
+
+if (mongodbUri.startsWith('mongodb+srv://')) {
+  throw new Error(
+    'MongoDB Atlas (mongodb+srv://) is disabled. Configure MONGODB_URI for local MongoDB Community Server (e.g. mongodb://127.0.0.1:27017/peoplehub).'
+  );
+}
+
+const rawClientUrls = process.env.CLIENT_URL || 'http://localhost:5173';
+const allowedOrigins = rawClientUrls
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.includes('*')) {
+  throw new Error('Wildcard (*) CLIENT_URL is not allowed when credentials are enabled.');
+}
+
+const env = Object.freeze({
+  port: parsePositiveInt(process.env.PORT, 5000),
+  nodeEnv,
+  isProduction: nodeEnv === 'production',
+  mongodbUri,
+  clientUrl: allowedOrigins[0] || 'http://localhost:5173',
+  allowedOrigins,
+  jwtSecret,
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
+  jwtIssuer: 'peoplehub-api',
+  jwtAudience: 'peoplehub-client',
+  cookieName: 'peoplehub_token',
+  orgTimezone: process.env.ORG_TIMEZONE || 'Asia/Kolkata',
+  workStartHour: Number.parseInt(process.env.WORK_START_HOUR ?? '9', 10),
+  workStartMinute: Number.parseInt(process.env.WORK_START_MINUTE ?? '30', 10),
+  seedAdmin: {
+    email: process.env.SEED_ADMIN_EMAIL || '',
+    password: process.env.SEED_ADMIN_PASSWORD || '',
+    firstName: process.env.SEED_ADMIN_FIRST_NAME || 'System',
+    lastName: process.env.SEED_ADMIN_LAST_NAME || 'Administrator',
+  },
+});
+
+export default env;
