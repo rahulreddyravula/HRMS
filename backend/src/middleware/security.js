@@ -28,12 +28,14 @@ export const csrfOriginGuard = (req, res, next) => {
   }
 
   const secFetchSite = req.headers['sec-fetch-site'];
-  if (secFetchSite === 'cross-site') {
-    return next(new ApiError(403, 'Cross-site state-changing requests are forbidden.'));
-  }
-
   const originHeader = req.headers.origin;
   const refererHeader = req.headers.referer;
+
+  if (secFetchSite === 'cross-site') {
+    if (!originHeader || !env.allowedOrigins.includes(originHeader)) {
+      return next(new ApiError(403, 'Cross-site state-changing requests are forbidden.'));
+    }
+  }
 
   if (originHeader) {
     if (!env.allowedOrigins.includes(originHeader)) {

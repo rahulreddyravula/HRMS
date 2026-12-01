@@ -43,7 +43,7 @@ export const signAccessToken = (user) => {
 export const getAuthCookieOptions = () => ({
   httpOnly: true,
   secure: env.isProduction,
-  sameSite: env.isProduction ? 'strict' : 'lax',
+  sameSite: env.isProduction ? 'none' : 'lax',
   path: '/',
   maxAge: parseDurationMs(env.jwtExpiresIn),
 });
