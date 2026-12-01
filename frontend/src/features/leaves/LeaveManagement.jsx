@@ -43,18 +43,22 @@ export const LeaveManagement = () => {
     queryKey: ['leaves', 'my', queryParams],
     queryFn: () => getMyLeaves(queryParams),
     enabled: activeTab === 'my' || Boolean(employee?._id),
+    refetchInterval: 15 * 1000,
   });
 
   const teamQuery = useQuery({
     queryKey: ['leaves', 'team', queryParams],
     queryFn: () => getAllLeaves(queryParams),
     enabled: isReviewer && activeTab === 'team',
+    refetchInterval: 15 * 1000,
   });
 
   const invalidateLeaveQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['leaves'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    queryClient.invalidateQueries({ queryKey: ['employees'] });
+    queryClient.invalidateQueries({ queryKey: ['reports'] });
   };
 
   const approveMutation = useMutation({

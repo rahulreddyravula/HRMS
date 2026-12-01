@@ -29,6 +29,7 @@ export const NotificationsPage = () => {
         limit: 15,
         ...(isReadFilter !== '' ? { isRead: isReadFilter } : {}),
       }),
+    refetchInterval: 15 * 1000,
   });
 
   const markOneMutation = useMutation({

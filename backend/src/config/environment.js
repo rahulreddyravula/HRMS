@@ -70,6 +70,17 @@ const env = Object.freeze({
     firstName: process.env.SEED_ADMIN_FIRST_NAME || 'System',
     lastName: process.env.SEED_ADMIN_LAST_NAME || 'Administrator',
   },
+  smtp: {
+    host: (process.env.SMTP_HOST || '').trim(),
+    port: parsePositiveInt(process.env.SMTP_PORT, 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: (process.env.SMTP_USER || '').trim(),
+    pass: process.env.SMTP_PASS || '',
+    from:
+      (process.env.MAIL_FROM || '').trim() ||
+      (process.env.SMTP_USER || '').trim() ||
+      'PeopleHub HRMS <no-reply@peoplehub.local>',
+  },
 });
 
 export default env;

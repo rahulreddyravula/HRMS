@@ -36,6 +36,7 @@ export const EmployeeDashboard = () => {
   } = useQuery({
     queryKey: ['dashboard', 'employee'],
     queryFn: getEmployeeDashboard,
+    refetchInterval: 15 * 1000,
   });
 
   const checkInMutation = useMutation({

@@ -38,6 +38,13 @@ export const userRepository = {
     return User.find({ role: { $in: roles }, isActive: true }).select('_id email role');
   },
 
+  findActiveEmailsByIds: async (ids) => {
+    const users = await User.find({ _id: { $in: ids }, isActive: true })
+      .select('email')
+      .lean();
+    return users.map((u) => u.email).filter(Boolean);
+  },
+
   findPaginated: async ({ filter = {}, sort = { createdAt: -1 }, page = 1, limit = 10 }) => {
     const skip = (page - 1) * limit;
     const [items, total] = await Promise.all([

@@ -8,6 +8,7 @@ import Employee from '../employees/employee.model.js';
 import RevokedToken from './revokedToken.model.js';
 import { recordAuditLog } from '../audit/auditLog.service.js';
 import { notificationService } from '../notifications/notification.service.js';
+import { sendPasswordResetEmail } from '../../utils/mailer.js';
 
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
@@ -253,6 +254,8 @@ export const authService = {
 
     const rawToken = user.createPasswordResetToken();
     await user.save({ validateBeforeSave: false });
+
+    void sendPasswordResetEmail({ to: user.email, rawToken });
 
     if (env.nodeEnv === 'development') {
       console.info(

@@ -1,22 +1,87 @@
+import { useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useDispatch } from 'react-redux';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileNavigation from './MobileNavigation';
 import { getNotifications } from '../../features/notifications/notificationsApi';
+import { getMeRequest } from '../../features/auth/authApi';
+import { setAuthSession } from '../../features/auth/authSlice';
 import { useAuth } from '../../hooks/useAuth';
 
 export const AppLayout = () => {
+  const dispatch = useDispatch();
+  const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
+  const lastTopIdRef = useRef(undefined);
+  const lastUnreadRef = useRef(undefined);
 
   const { data: notificationData } = useQuery({
     queryKey: ['notifications', 'unread-badge'],
     queryFn: () => getNotifications({ page: 1, limit: 5 }),
     enabled: isAuthenticated,
-    staleTime: 30 * 1000,
+    staleTime: 5 * 1000,
+    refetchInterval: 10 * 1000,
+    refetchOnWindowFocus: true,
   });
 
   const unreadCount = notificationData?.data?.unreadCount || 0;
+  const latestNotification = notificationData?.data?.notifications?.[0] || null;
+  const latestNotificationId = latestNotification?._id || null;
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      lastTopIdRef.current = undefined;
+      lastUnreadRef.current = undefined;
+      return;
+    }
+
+    if (!notificationData?.data) return;
+
+    if (lastTopIdRef.current === undefined) {
+      lastTopIdRef.current = latestNotificationId;
+      lastUnreadRef.current = unreadCount;
+      return;
+    }
+
+    const hasNewNotification =
+      Boolean(latestNotificationId) && latestNotificationId !== lastTopIdRef.current;
+    const unreadIncreased = unreadCount > (lastUnreadRef.current ?? 0);
+
+    lastTopIdRef.current = latestNotificationId;
+    lastUnreadRef.current = unreadCount;
+
+    if (hasNewNotification || unreadIncreased) {
+      if (hasNewNotification && !latestNotification.isRead) {
+        toast.info(latestNotification.title, {
+          description: latestNotification.message,
+        });
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['leaves'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      queryClient.invalidateQueries({ queryKey: ['attendance'] });
+      queryClient.invalidateQueries({ queryKey: ['reports'] });
+
+      getMeRequest()
+        .then((res) => {
+          if (res?.data) dispatch(setAuthSession(res.data));
+        })
+        .catch(() => {});
+    }
+  }, [
+    isAuthenticated,
+    notificationData,
+    latestNotification,
+    latestNotificationId,
+    unreadCount,
+    queryClient,
+    dispatch,
+  ]);
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background text-ink">

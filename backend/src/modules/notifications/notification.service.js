@@ -1,16 +1,41 @@
 import notificationRepository from './notification.repository.js';
+import userRepository from '../users/user.repository.js';
+import { isMailerConfigured, sendNotificationEmails } from '../../utils/mailer.js';
 import ApiError from '../../utils/ApiError.js';
+
+const dispatchEmailNotifications = async ({ recipientIds, title, message, type }) => {
+  if (!isMailerConfigured() || !recipientIds?.length) return;
+  try {
+    const emails = await userRepository.findActiveEmailsByIds(recipientIds);
+    if (emails.length > 0) {
+      await sendNotificationEmails({ recipients: emails, title, message, type });
+    }
+  } catch (error) {
+    console.error('[Notification] Email dispatch failed:', error.message);
+  }
+};
 
 export const notificationService = {
   createNotification: async ({ recipientId, title, message, type = 'system', metadata = {} }) => {
     try {
-      return await notificationRepository.create({
+      const created = await notificationRepository.create({
         recipientId,
         title,
         message,
         type,
         metadata,
       });
+
+      if (created && recipientId) {
+        void dispatchEmailNotifications({
+          recipientIds: [recipientId],
+          title,
+          message,
+          type,
+        });
+      }
+
+      return created;
     } catch (error) {
       console.error('[Notification] Failed to create notification:', error.message);
       return null;
@@ -25,7 +50,16 @@ export const notificationService = {
         recipientId,
         ...payload,
       }));
-      return await notificationRepository.createMany(docs);
+      const created = await notificationRepository.createMany(docs);
+
+      void dispatchEmailNotifications({
+        recipientIds: uniqueIds,
+        title: payload.title,
+        message: payload.message,
+        type: payload.type,
+      });
+
+      return created;
     } catch (error) {
       console.error('[Notification] Failed to batch create notifications:', error.message);
       return [];
