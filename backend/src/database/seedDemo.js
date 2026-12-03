@@ -236,6 +236,240 @@ const seedDemo = async () => {
     });
     demoPeople.push({ label: 'HR Recruiter', email: 'sophia@gmail.com', ...sophia });
 
+    const additionalMemberConfigs = [
+      {
+        label: 'Employee (Eng)',
+        email: 'suresh@gmail.com',
+        role: 'employee',
+        firstName: 'Suresh',
+        lastName: 'Reddy',
+        departmentId: engDept._id,
+        designation: 'Backend Engineer',
+        joiningDate: '2024-08-19',
+        reportingManagerId: marcus.emp._id,
+        shift: 'core',
+        salary: { base: 6200, hra: 1240, allow: 480, pf: 310 },
+        skill: { skillName: 'MongoDB & Microservices', category: 'technical', proficiency: 4, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (QA)',
+        email: 'divya@gmail.com',
+        role: 'employee',
+        firstName: 'Divya',
+        lastName: 'Sharma',
+        departmentId: engDept._id,
+        designation: 'QA Engineer',
+        joiningDate: '2025-01-08',
+        reportingManagerId: marcus.emp._id,
+        shift: 'core',
+        salary: { base: 5300, hra: 1060, allow: 400, pf: 265 },
+        skill: { skillName: 'Playwright & Automated QA', category: 'technical', proficiency: 4, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (DevOps)',
+        email: 'nikhil@gmail.com',
+        role: 'employee',
+        firstName: 'Nikhil',
+        lastName: 'Kulkarni',
+        departmentId: engDept._id,
+        designation: 'DevOps Engineer',
+        joiningDate: '2024-10-14',
+        reportingManagerId: marcus.emp._id,
+        shift: 'core',
+        salary: { base: 6500, hra: 1300, allow: 520, pf: 325 },
+        skill: { skillName: 'Kubernetes & Terraform', category: 'technical', proficiency: 5, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (SRE)',
+        email: 'rachel@gmail.com',
+        role: 'employee',
+        firstName: 'Rachel',
+        lastName: 'Morris',
+        departmentId: engDept._id,
+        designation: 'Site Reliability Engineer',
+        joiningDate: '2024-11-18',
+        reportingManagerId: marcus.emp._id,
+        shift: 'core',
+        salary: { base: 6400, hra: 1280, allow: 500, pf: 320 },
+        skill: { skillName: 'Observability & Incident Response', category: 'technical', proficiency: 4, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (Fullstack)',
+        email: 'farhan@gmail.com',
+        role: 'employee',
+        firstName: 'Farhan',
+        lastName: 'Siddiqui',
+        departmentId: engDept._id,
+        designation: 'Full Stack Developer',
+        joiningDate: '2025-02-10',
+        reportingManagerId: marcus.emp._id,
+        shift: 'core',
+        salary: { base: 5800, hra: 1160, allow: 440, pf: 290 },
+        skill: { skillName: 'TypeScript & GraphQL', category: 'technical', proficiency: 4, targetProficiency: 5, certified: false },
+      },
+      {
+        label: 'Manager (Eng)',
+        email: 'kiran@gmail.com',
+        role: 'manager',
+        firstName: 'Kiran',
+        lastName: 'Deshmukh',
+        departmentId: engDept._id,
+        designation: 'Engineering Manager',
+        joiningDate: '2024-03-11',
+        reportingManagerId: marcus.emp._id,
+        shift: 'ops',
+        salary: { base: 7800, hra: 1560, allow: 700, pf: 390 },
+        skill: { skillName: 'Engineering Delivery & Mentoring', category: 'leadership', proficiency: 5, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (UXR)',
+        email: 'meera@gmail.com',
+        role: 'employee',
+        firstName: 'Meera',
+        lastName: 'Krishnan',
+        departmentId: prodDept._id,
+        designation: 'UX Researcher',
+        joiningDate: '2024-12-02',
+        reportingManagerId: ananya.emp._id,
+        shift: 'core',
+        salary: { base: 5600, hra: 1120, allow: 420, pf: 280 },
+        skill: { skillName: 'User Research & Usability Testing', category: 'domain', proficiency: 5, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (PM)',
+        email: 'jason@gmail.com',
+        role: 'employee',
+        firstName: 'Jason',
+        lastName: 'Miller',
+        departmentId: prodDept._id,
+        designation: 'Product Manager',
+        joiningDate: '2024-07-22',
+        reportingManagerId: ananya.emp._id,
+        shift: 'ops',
+        salary: { base: 6900, hra: 1380, allow: 560, pf: 345 },
+        skill: { skillName: 'Product Roadmapping & Analytics', category: 'domain', proficiency: 4, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (UI)',
+        email: 'sneha@gmail.com',
+        role: 'employee',
+        firstName: 'Sneha',
+        lastName: 'Joshi',
+        departmentId: prodDept._id,
+        designation: 'UI Designer',
+        joiningDate: '2025-01-27',
+        reportingManagerId: ananya.emp._id,
+        shift: 'core',
+        salary: { base: 5200, hra: 1040, allow: 390, pf: 260 },
+        skill: { skillName: 'Visual Design & Prototyping', category: 'tools', proficiency: 4, targetProficiency: 5, certified: false },
+      },
+      {
+        label: 'Employee (CS)',
+        email: 'imran@gmail.com',
+        role: 'employee',
+        firstName: 'Imran',
+        lastName: 'Qureshi',
+        departmentId: csDept._id,
+        designation: 'Customer Support Specialist',
+        joiningDate: '2025-02-03',
+        reportingManagerId: marcus.emp._id,
+        shift: 'core',
+        salary: { base: 4900, hra: 980, allow: 360, pf: 245 },
+        skill: { skillName: 'Customer Onboarding & Retention', category: 'communication', proficiency: 4, targetProficiency: 5, certified: false },
+      },
+      {
+        label: 'Employee (TAM)',
+        email: 'kevin@gmail.com',
+        role: 'employee',
+        firstName: 'Kevin',
+        lastName: 'Thomas',
+        departmentId: csDept._id,
+        designation: 'Technical Account Manager',
+        joiningDate: '2024-09-09',
+        reportingManagerId: marcus.emp._id,
+        shift: 'ops',
+        salary: { base: 6100, hra: 1220, allow: 470, pf: 305 },
+        skill: { skillName: 'Enterprise Account Management', category: 'communication', proficiency: 5, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (CS)',
+        email: 'pooja@gmail.com',
+        role: 'employee',
+        firstName: 'Pooja',
+        lastName: 'Verma',
+        departmentId: csDept._id,
+        designation: 'Onboarding Specialist',
+        joiningDate: '2025-02-24',
+        reportingManagerId: marcus.emp._id,
+        shift: 'core',
+        salary: { base: 5000, hra: 1000, allow: 380, pf: 250 },
+        skill: { skillName: 'Client Training & Enablement', category: 'communication', proficiency: 4, targetProficiency: 5, certified: false },
+      },
+      {
+        label: 'Manager (Fin)',
+        email: 'deepak@gmail.com',
+        role: 'manager',
+        firstName: 'Deepak',
+        lastName: 'Agarwal',
+        departmentId: finDept._id,
+        designation: 'Finance & Payroll Manager',
+        joiningDate: '2024-05-12',
+        reportingManagerId: hannah.emp._id,
+        shift: 'ops',
+        salary: { base: 7400, hra: 1480, allow: 620, pf: 370 },
+        skill: { skillName: 'Payroll Controls & Statutory Audit', category: 'domain', proficiency: 5, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (Fin)',
+        email: 'laura@gmail.com',
+        role: 'employee',
+        firstName: 'Laura',
+        lastName: 'Jenkins',
+        departmentId: finDept._id,
+        designation: 'Accounts Payable Specialist',
+        joiningDate: '2024-11-11',
+        reportingManagerId: hannah.emp._id,
+        shift: 'ops',
+        salary: { base: 5100, hra: 1020, allow: 380, pf: 255 },
+        skill: { skillName: 'Vendor Billing & Reconciliation', category: 'domain', proficiency: 4, targetProficiency: 5, certified: true },
+      },
+      {
+        label: 'Employee (HR)',
+        email: 'manish@gmail.com',
+        role: 'employee',
+        firstName: 'Manish',
+        lastName: 'Tiwari',
+        departmentId: hrDept._id,
+        designation: 'People Operations Coordinator',
+        joiningDate: '2025-03-01',
+        reportingManagerId: hannah.emp._id,
+        shift: 'ops',
+        salary: { base: 4800, hra: 960, allow: 350, pf: 240 },
+        skill: { skillName: 'HRIS Operations & Compliance', category: 'domain', proficiency: 4, targetProficiency: 5, certified: false },
+      },
+      {
+        label: 'Employee (L&D)',
+        email: 'nadia@gmail.com',
+        role: 'employee',
+        firstName: 'Nadia',
+        lastName: 'Hussain',
+        departmentId: hrDept._id,
+        designation: 'Learning & Development Specialist',
+        joiningDate: '2024-10-21',
+        reportingManagerId: hannah.emp._id,
+        shift: 'ops',
+        salary: { base: 5200, hra: 1040, allow: 400, pf: 260 },
+        skill: { skillName: 'Employee Training & Workshops', category: 'communication', proficiency: 5, targetProficiency: 5, certified: true },
+      },
+    ];
+
+    const extraMembers = [];
+    for (const cfg of additionalMemberConfigs) {
+      const person = await ensureEmployeeUser(cfg);
+      demoPeople.push({ label: cfg.label, email: cfg.email, ...person });
+      extraMembers.push({ cfg, ...person });
+    }
+
     await Promise.all([
       Department.updateOne({ _id: engDept._id }, { $set: { departmentHead: marcus.emp._id } }),
       Department.updateOne({ _id: hrDept._id }, { $set: { departmentHead: hannah.emp._id } }),
@@ -253,6 +487,21 @@ const seedDemo = async () => {
 
     // 3. Shifts & Holidays
     const allEmpIds = demoPeople.map((p) => p.emp._id);
+    const coreShiftEmployees = [
+      umar.emp._id,
+      elena.emp._id,
+      liam.emp._id,
+      karthik.emp._id,
+      ...extraMembers.filter((m) => m.cfg.shift === 'core').map((m) => m.emp._id),
+    ];
+    const opsShiftEmployees = [
+      hannah.emp._id,
+      marcus.emp._id,
+      ananya.emp._id,
+      priya.emp._id,
+      sophia.emp._id,
+      ...extraMembers.filter((m) => m.cfg.shift === 'ops').map((m) => m.emp._id),
+    ];
     if ((await Shift.countDocuments()) === 0) {
       await Shift.create([
         {
@@ -261,7 +510,7 @@ const seedDemo = async () => {
           endTime: '18:30',
           graceMinutes: 15,
           departmentId: engDept._id,
-          assignedEmployees: [umar.emp._id, elena.emp._id, liam.emp._id, karthik.emp._id],
+          assignedEmployees: coreShiftEmployees,
         },
         {
           name: 'Operations & Leadership Shift',
@@ -269,8 +518,19 @@ const seedDemo = async () => {
           endTime: '18:00',
           graceMinutes: 15,
           departmentId: hrDept._id,
-          assignedEmployees: [hannah.emp._id, marcus.emp._id, ananya.emp._id, priya.emp._id, sophia.emp._id],
+          assignedEmployees: opsShiftEmployees,
         },
+      ]);
+    } else {
+      await Promise.all([
+        Shift.updateOne(
+          { name: 'Standard Core Shift' },
+          { $addToSet: { assignedEmployees: { $each: coreShiftEmployees } } }
+        ),
+        Shift.updateOne(
+          { name: 'Operations & Leadership Shift' },
+          { $addToSet: { assignedEmployees: { $each: opsShiftEmployees } } }
+        ),
       ]);
     }
 
@@ -298,6 +558,7 @@ const seedDemo = async () => {
       { emp: priya.emp, base: 6000, hra: 1200, allow: 450, pf: 300 },
       { emp: karthik.emp, base: 5600, hra: 1120, allow: 420, pf: 280 },
       { emp: sophia.emp, base: 5100, hra: 1020, allow: 380, pf: 255 },
+      ...extraMembers.map((m) => ({ emp: m.emp, ...m.cfg.salary })),
     ];
 
     for (const s of salaries) {
@@ -459,6 +720,7 @@ const seedDemo = async () => {
       { employeeId: liam.emp._id, skillName: 'React & Accessibility', category: 'technical', proficiency: 4, targetProficiency: 5, certified: true },
       { employeeId: karthik.emp._id, skillName: 'Design Systems & Figma', category: 'tools', proficiency: 5, targetProficiency: 5, certified: true },
       { employeeId: priya.emp._id, skillName: 'FP&A Modeling & Tax Compliance', category: 'domain', proficiency: 5, targetProficiency: 5, certified: true },
+      ...extraMembers.map((m) => ({ employeeId: m.emp._id, ...m.cfg.skill })),
     ];
     for (const sk of demoSkills) {
       await Skill.findOneAndUpdate(
