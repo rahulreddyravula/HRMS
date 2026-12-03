@@ -14,6 +14,8 @@ export const NOTIFICATION_TYPES = Object.freeze([
   'review_finalized',
   'announcement',
   'mention',
+  'direct_message',
+  'channel_message',
   'meeting_invite',
   'system',
 ]);

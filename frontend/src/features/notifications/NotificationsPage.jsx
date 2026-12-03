@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Check, CheckCheck } from 'lucide-react';
+import { Bell, BellRing, Check, CheckCheck, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import Button from '../../components/common/Button';
 import EmptyState from '../../components/common/EmptyState';
@@ -8,6 +9,7 @@ import ErrorState from '../../components/common/ErrorState';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import Pagination from '../../components/common/Pagination';
 import Select from '../../components/common/Select';
+import { useRealtime } from '../../app/RealtimeContext';
 import {
   getNotifications,
   markAllNotificationsRead,
@@ -15,9 +17,15 @@ import {
 } from './notificationsApi';
 import { formatDateTime } from '../../utils/dateUtils';
 import { extractApiErrorMessage } from '../../utils/formatters';
+import {
+  CHAT_NOTIFICATION_TYPES,
+  resolveNotificationTargetPath,
+} from '../../utils/webNotifications';
 
 export const NotificationsPage = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { webNotificationPermission, enableWebNotifications } = useRealtime();
   const [page, setPage] = useState(1);
   const [isReadFilter, setIsReadFilter] = useState('');
 
@@ -32,11 +40,16 @@ export const NotificationsPage = () => {
     refetchInterval: 15 * 1000,
   });
 
+  const invalidateAfterRead = () => {
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    queryClient.invalidateQueries({ queryKey: ['collaboration', 'unread-summary'] });
+    queryClient.invalidateQueries({ queryKey: ['collaboration', 'channels'] });
+    queryClient.invalidateQueries({ queryKey: ['collaboration', 'dm-peers'] });
+  };
+
   const markOneMutation = useMutation({
     mutationFn: (id) => markNotificationRead(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    },
+    onSuccess: invalidateAfterRead,
     onError: (err) => toast.error(extractApiErrorMessage(err)),
   });
 
@@ -44,10 +57,19 @@ export const NotificationsPage = () => {
     mutationFn: () => markAllNotificationsRead(),
     onSuccess: () => {
       toast.success('All notifications marked as read');
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      invalidateAfterRead();
     },
     onError: (err) => toast.error(extractApiErrorMessage(err)),
   });
+
+  const handleEnableDesktopAlerts = async () => {
+    const result = await enableWebNotifications();
+    if (result === 'granted') {
+      toast.success('Desktop browser notifications enabled');
+    } else if (result === 'denied') {
+      toast.error('Desktop notifications are blocked in your browser site settings');
+    }
+  };
 
   const notifications = data?.data?.notifications || [];
   const unreadCount = data?.data?.unreadCount || 0;
@@ -66,7 +88,17 @@ export const NotificationsPage = () => {
             </p>
           </div>
 
-          <div className="flex w-full shrink-0 items-center justify-end gap-2.5 min-[320px]:w-auto">
+          <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2.5 min-[320px]:w-auto">
+            {webNotificationPermission === 'default' && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleEnableDesktopAlerts}
+                leftIcon={<BellRing className="h-4 w-4" />}
+              >
+                Enable Desktop Alerts
+              </Button>
+            )}
             <div className="w-full min-[320px]:w-28 sm:w-36">
               <Select
                 value={isReadFilter}
@@ -164,19 +196,36 @@ export const NotificationsPage = () => {
                     </p>
                   </div>
 
-                  {!item.isRead && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={markOneMutation.isPending}
-                      onClick={() => markOneMutation.mutate(item._id)}
-                      isLoading={isMarkingThis}
-                      leftIcon={<Check className="h-3.5 w-3.5" />}
-                      className="shrink-0 self-end hover:bg-primary/10 hover:text-primary sm:self-center"
-                    >
-                      Mark as read
-                    </Button>
-                  )}
+                  <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                    {CHAT_NOTIFICATION_TYPES.has(item.type) && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          if (!item.isRead) {
+                            markOneMutation.mutate(item._id);
+                          }
+                          navigate(resolveNotificationTargetPath(item));
+                        }}
+                        leftIcon={<MessageSquare className="h-3.5 w-3.5" />}
+                      >
+                        Open Chat
+                      </Button>
+                    )}
+                    {!item.isRead && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={markOneMutation.isPending}
+                        onClick={() => markOneMutation.mutate(item._id)}
+                        isLoading={isMarkingThis}
+                        leftIcon={<Check className="h-3.5 w-3.5" />}
+                        className="hover:bg-primary/10 hover:text-primary"
+                      >
+                        Mark as read
+                      </Button>
+                    )}
+                  </div>
                 </li>
               );
             })}

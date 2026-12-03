@@ -4,7 +4,7 @@ import collaborationService from './collaboration.service.js';
 
 export const collaborationController = {
   listChannels: asyncHandler(async (req, res) => {
-    const result = await collaborationService.listChannels();
+    const result = await collaborationService.listChannels({ actorUser: req.user });
     return ApiResponse.send(res, 200, 'Channels retrieved successfully', result);
   }),
 
@@ -19,6 +19,7 @@ export const collaborationController = {
   listChannelMessages: asyncHandler(async (req, res) => {
     const result = await collaborationService.listChannelMessages({
       channelId: req.params.channelId,
+      actorUser: req.user,
     });
     return ApiResponse.send(res, 200, 'Channel messages retrieved successfully', result);
   }),
@@ -88,11 +89,17 @@ export const collaborationController = {
   sendDirectMessage: asyncHandler(async (req, res) => {
     const message = await collaborationService.sendDirectMessage({
       actorUser: req.user,
+      actorEmployee: req.employee,
       peerUserId: req.params.peerUserId,
       content: req.body.content,
       attachments: req.body.attachments || [],
     });
     return ApiResponse.send(res, 201, 'Direct message sent', { message });
+  }),
+
+  getUnreadSummary: asyncHandler(async (req, res) => {
+    const summary = await collaborationService.getUnreadSummary({ actorUser: req.user });
+    return ApiResponse.send(res, 200, 'Unread summary retrieved', summary);
   }),
 
   addSubtask: asyncHandler(async (req, res) => {

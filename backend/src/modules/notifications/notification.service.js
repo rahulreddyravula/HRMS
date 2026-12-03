@@ -59,6 +59,7 @@ export const notificationService = {
           title: payload.title,
           message: payload.message,
           type: payload.type || 'system',
+          metadata: payload.metadata || {},
         });
       }
 
@@ -110,6 +111,15 @@ export const notificationService = {
     const result = await notificationRepository.markAllAsRead(recipientId);
     return { modifiedCount: result.modifiedCount || 0 };
   },
+
+  getUnreadChannelCounts: async (recipientId) =>
+    notificationRepository.getUnreadChannelCounts(recipientId),
+
+  markChannelNotificationsAsRead: async (recipientId, channelId) =>
+    notificationRepository.markChannelNotificationsAsRead(recipientId, channelId),
+
+  markDmNotificationsAsRead: async (recipientId, senderId) =>
+    notificationRepository.markDmNotificationsAsRead(recipientId, senderId),
 };
 
 export default notificationService;

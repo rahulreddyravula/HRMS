@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AtSign,
+  BellRing,
   Calendar,
   CheckSquare,
   Clock,
@@ -65,14 +67,30 @@ const QUICK_EMOJIS = ['👍', '❤️', '🎉'];
 
 export const WorkspaceHubPage = () => {
   const { role, user, employee } = useAuth();
-  const { wsConnected, onlineCount, wsRef, sendEvent, subscribeMessages } = useRealtime();
+  const {
+    wsConnected,
+    onlineCount,
+    wsRef,
+    webNotificationPermission,
+    enableWebNotifications,
+    sendEvent,
+    subscribeMessages,
+  } = useRealtime();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const canCreateChannels = canManageChannels(role);
   const canLoadDirectory = canViewEmployeeDirectory(role);
 
-  const [activeTab, setActiveTab] = useState('channels');
-  const [selectedChannelId, setSelectedChannelId] = useState('');
-  const [selectedPeerUserId, setSelectedPeerUserId] = useState('');
+  const [activeTab, setActiveTab] = useState(() => {
+    const paramTab = searchParams.get('tab');
+    return ['channels', 'dm', 'tasks', 'meetings'].includes(paramTab) ? paramTab : 'channels';
+  });
+  const [selectedChannelId, setSelectedChannelId] = useState(
+    () => searchParams.get('channel') || ''
+  );
+  const [selectedPeerUserId, setSelectedPeerUserId] = useState(
+    () => searchParams.get('peer') || ''
+  );
   const [messageInput, setMessageInput] = useState('');
   const [dmInput, setDmInput] = useState('');
   const [replyTo, setReplyTo] = useState(null);
@@ -164,6 +182,26 @@ export const WorkspaceHubPage = () => {
   });
 
   const dmPeers = dmPeersQuery.data?.data?.peers || [];
+  const totalChannelUnread = channels.reduce((sum, ch) => sum + (ch.unreadCount || 0), 0);
+  const totalDmUnread = dmPeers.reduce((sum, peer) => sum + (peer.unreadCount || 0), 0);
+
+  useEffect(() => {
+    const paramTab = searchParams.get('tab');
+    const paramChannel = searchParams.get('channel');
+    const paramPeer = searchParams.get('peer');
+    if (paramTab && ['channels', 'dm', 'tasks', 'meetings'].includes(paramTab)) {
+      setActiveTab(paramTab);
+    }
+    if (paramChannel) {
+      setSelectedChannelId(paramChannel);
+    }
+    if (paramPeer) {
+      setSelectedPeerUserId(paramPeer);
+    }
+    if (paramTab || paramChannel || paramPeer) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (activeTab === 'dm' && !selectedPeerUserId && dmPeers.length > 0) {
@@ -177,6 +215,22 @@ export const WorkspaceHubPage = () => {
     enabled: activeTab === 'dm' && Boolean(selectedPeerUserId),
     refetchInterval: wsConnected ? false : 6000,
   });
+
+  useEffect(() => {
+    if (activeTab === 'channels' && selectedChannelId && messagesQuery.dataUpdatedAt > 0) {
+      queryClient.invalidateQueries({ queryKey: ['collaboration', 'channels'] });
+      queryClient.invalidateQueries({ queryKey: ['collaboration', 'unread-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    }
+  }, [activeTab, selectedChannelId, messagesQuery.dataUpdatedAt, queryClient]);
+
+  useEffect(() => {
+    if (activeTab === 'dm' && selectedPeerUserId && dmThreadQuery.dataUpdatedAt > 0) {
+      queryClient.invalidateQueries({ queryKey: ['collaboration', 'dm-peers'] });
+      queryClient.invalidateQueries({ queryKey: ['collaboration', 'unread-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    }
+  }, [activeTab, selectedPeerUserId, dmThreadQuery.dataUpdatedAt, queryClient]);
 
   const tasksQuery = useQuery({
     queryKey: ['collaboration', 'tasks'],
@@ -409,6 +463,22 @@ export const WorkspaceHubPage = () => {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {webNotificationPermission === 'default' && (
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                const res = await enableWebNotifications();
+                if (res === 'granted') {
+                  toast.success('Desktop browser notifications enabled');
+                } else if (res === 'denied') {
+                  toast.error('Desktop notifications blocked in browser settings');
+                }
+              }}
+            >
+              <BellRing className="h-4 w-4" />
+              Enable Desktop Alerts
+            </Button>
+          )}
           {canCreateChannels && activeTab === 'channels' && (
             <Button onClick={() => setChannelModalOpen(true)}>
               <Plus className="h-4 w-4" />
@@ -438,6 +508,11 @@ export const WorkspaceHubPage = () => {
         >
           <MessageSquare className="h-4 w-4" />
           Channels & Threads
+          {totalChannelUnread > 0 && (
+            <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+              {totalChannelUnread > 99 ? '99+' : totalChannelUnread}
+            </span>
+          )}
         </Button>
         <Button
           size="sm"
@@ -446,6 +521,11 @@ export const WorkspaceHubPage = () => {
         >
           <MessagesSquare className="h-4 w-4" />
           Direct Messages
+          {totalDmUnread > 0 && (
+            <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+              {totalDmUnread > 99 ? '99+' : totalDmUnread}
+            </span>
+          )}
         </Button>
         <Button
           size="sm"
@@ -472,19 +552,27 @@ export const WorkspaceHubPage = () => {
             {channels.map((ch) => {
               const Icon = ch.type === 'announcement' ? Megaphone : Hash;
               const isSelected = ch._id === selectedChannelId;
+              const unread = ch.unreadCount || 0;
               return (
                 <button
                   key={ch._id}
                   type="button"
                   onClick={() => setSelectedChannelId(ch._id)}
-                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                     isSelected
                       ? 'bg-primary-light text-primary'
                       : 'text-ink hover:bg-surface-subtle'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{ch.name}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{ch.name}</span>
+                  </span>
+                  {unread > 0 && !isSelected && (
+                    <span className="shrink-0 rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                      {unread > 99 ? '99+' : unread}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -768,6 +856,7 @@ export const WorkspaceHubPage = () => {
             {dmPeers.map((peer) => {
               const isOnline = Boolean(peer.isOnline);
               const isSelected = String(peer.userId) === String(selectedPeerUserId);
+              const unread = peer.unreadCount || 0;
               return (
                 <button
                   key={peer._id}
@@ -780,12 +869,19 @@ export const WorkspaceHubPage = () => {
                   }`}
                 >
                   <span className="truncate">{formatFullName(peer)}</span>
-                  <span
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                      isOnline ? 'bg-success' : 'bg-slate-300'
-                    }`}
-                    title={isOnline ? 'Online' : 'Offline'}
-                  />
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {unread > 0 && !isSelected && (
+                      <span className="rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                        {unread > 99 ? '99+' : unread}
+                      </span>
+                    )}
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${
+                        isOnline ? 'bg-success' : 'bg-slate-300'
+                      }`}
+                      title={isOnline ? 'Online' : 'Offline'}
+                    />
+                  </span>
                 </button>
               );
             })}

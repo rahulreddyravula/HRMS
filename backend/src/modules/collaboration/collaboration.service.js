@@ -45,14 +45,35 @@ const ensureDefaultChannels = async () => {
   ]);
 };
 
+const resolveActorName = (actorUser, actorEmployee) =>
+  actorEmployee
+    ? `${actorEmployee.firstName} ${actorEmployee.lastName}`.trim()
+    : actorUser?.email || 'Teammate';
+
+const formatMessagePreview = (content, maxLen = 140) => {
+  const trimmed = String(content || '').trim();
+  if (!trimmed) return 'Sent an attachment';
+  return trimmed.slice(0, maxLen);
+};
+
 export const collaborationService = {
-  listChannels: async () => {
+  listChannels: async ({ actorUser } = {}) => {
     await ensureDefaultChannels();
-    const channels = await Channel.find({ isArchived: false })
-      .populate('departmentId', 'name')
-      .sort({ type: 1, name: 1 })
-      .lean();
-    return { channels };
+    const [channels, unreadByChannel] = await Promise.all([
+      Channel.find({ isArchived: false })
+        .populate('departmentId', 'name')
+        .sort({ type: 1, name: 1 })
+        .lean(),
+      actorUser?._id
+        ? notificationService.getUnreadChannelCounts(actorUser._id)
+        : Promise.resolve(new Map()),
+    ]);
+    return {
+      channels: channels.map((ch) => ({
+        ...ch,
+        unreadCount: unreadByChannel.get(String(ch._id)) || 0,
+      })),
+    };
   },
 
   createChannel: async ({ payload, actorUser }) => {
@@ -74,18 +95,23 @@ export const collaborationService = {
     return Channel.findById(channel._id).populate('departmentId', 'name').lean();
   },
 
-  listChannelMessages: async ({ channelId }) => {
+  listChannelMessages: async ({ channelId, actorUser }) => {
     const channel = await Channel.findById(channelId).lean();
     if (!channel) {
       throw new ApiError(404, 'Channel not found.');
     }
 
-    const messages = await Message.find({ channelId })
-      .populate('senderId', 'email role')
-      .populate('senderEmployeeId', 'employeeCode firstName lastName designation')
-      .sort({ createdAt: 1 })
-      .limit(150)
-      .lean();
+    const [messages] = await Promise.all([
+      Message.find({ channelId })
+        .populate('senderId', 'email role')
+        .populate('senderEmployeeId', 'employeeCode firstName lastName designation')
+        .sort({ createdAt: 1 })
+        .limit(150)
+        .lean(),
+      actorUser?._id
+        ? notificationService.markChannelNotificationsAsRead(actorUser._id, channelId)
+        : Promise.resolve(),
+    ]);
 
     return { channel, messages };
   },
@@ -104,16 +130,16 @@ export const collaborationService = {
       throw new ApiError(403, 'Only Admin, HR, or Managers can post in #announcements.');
     }
 
+    const activeEmployees = await Employee.find({
+      employmentStatus: { $in: ['active', 'on_leave', 'probation'] },
+    })
+      .select('userId employeeCode firstName lastName')
+      .lean();
+
     const mentionTokens = extractMentionTokens(payload.content);
     let mentionedUserIds = [];
     if (mentionTokens.length > 0) {
-      const activeEmps = await Employee.find({
-        employmentStatus: { $in: ['active', 'on_leave', 'probation'] },
-      })
-        .select('userId employeeCode firstName lastName')
-        .lean();
-
-      mentionedUserIds = activeEmps
+      mentionedUserIds = activeEmployees
         .filter((e) => {
           const code = String(e.employeeCode || '').toLowerCase();
           const first = String(e.firstName || '').toLowerCase();
@@ -123,6 +149,16 @@ export const collaborationService = {
         .map((e) => e.userId)
         .filter((uid) => uid && String(uid) !== String(actorUser._id));
     }
+
+    const mentionedIdSet = new Set(mentionedUserIds.map(String));
+    const otherRecipientIds = activeEmployees
+      .map((e) => e.userId)
+      .filter(
+        (uid) =>
+          uid &&
+          String(uid) !== String(actorUser._id) &&
+          !mentionedIdSet.has(String(uid))
+      );
 
     const message = await Message.create({
       channelId,
@@ -135,38 +171,36 @@ export const collaborationService = {
       mentions: mentionedUserIds,
     });
 
+    const senderName = resolveActorName(actorUser, actorEmployee);
+    const preview = formatMessagePreview(payload.content, 140);
+
     if (mentionedUserIds.length > 0) {
       await notificationService.notifyMany(mentionedUserIds, {
         title: `Mentioned in #${channel.name}`,
-        message: `${
-          actorEmployee
-            ? `${actorEmployee.firstName} ${actorEmployee.lastName}`.trim()
-            : actorUser.email
-        }: ${String(payload.content || '').slice(0, 140)}`,
+        message: `${senderName}: ${preview}`,
         type: 'mention',
-        metadata: { channelId: channel._id, messageId: message._id },
-      });
-      realtimeHub.sendToUsers(mentionedUserIds, {
-        type: 'mention_alert',
-        channelId: String(channel._id),
-        channelName: channel.name,
+        metadata: {
+          channelId: String(channel._id),
+          channelName: channel.name,
+          messageId: String(message._id),
+          senderId: String(actorUser._id),
+        },
       });
     }
 
-    if (isAnnouncement) {
-      const activeEmployees = await Employee.find({
-        employmentStatus: { $in: ['active', 'on_leave', 'probation'] },
-      })
-        .select('userId')
-        .lean();
-      const recipientIds = activeEmployees
-        .map((e) => e.userId)
-        .filter((uid) => uid && String(uid) !== String(actorUser._id));
-      await notificationService.notifyMany(recipientIds, {
-        title: `Announcement in #${channel.name}`,
-        message: payload.content.slice(0, 160),
-        type: 'announcement',
-        metadata: { channelId: channel._id, messageId: message._id },
+    if (otherRecipientIds.length > 0) {
+      await notificationService.notifyMany(otherRecipientIds, {
+        title: isAnnouncement
+          ? `Announcement in #${channel.name}`
+          : `New message in #${channel.name}`,
+        message: `${senderName}: ${formatMessagePreview(payload.content, 160)}`,
+        type: isAnnouncement ? 'announcement' : 'channel_message',
+        metadata: {
+          channelId: String(channel._id),
+          channelName: channel.name,
+          messageId: String(message._id),
+          senderId: String(actorUser._id),
+        },
       });
     }
 
@@ -214,36 +248,57 @@ export const collaborationService = {
   },
 
   listDmPeers: async ({ actorUser }) => {
-    const employees = await Employee.find({
-      employmentStatus: { $in: ['active', 'on_leave', 'probation'] },
-      userId: { $ne: actorUser._id },
-    })
-      .select('userId employeeCode firstName lastName designation')
-      .sort({ firstName: 1 })
-      .lean();
+    const [employees, unreadRows] = await Promise.all([
+      Employee.find({
+        employmentStatus: { $in: ['active', 'on_leave', 'probation'] },
+        userId: { $ne: actorUser._id },
+      })
+        .select('userId employeeCode firstName lastName designation')
+        .sort({ firstName: 1 })
+        .lean(),
+      DirectMessage.aggregate([
+        { $match: { recipientId: actorUser._id, readAt: null } },
+        { $group: { _id: '$senderId', count: { $sum: 1 } } },
+      ]),
+    ]);
+    const unreadBySender = new Map(unreadRows.map((r) => [String(r._id), r.count]));
     const onlineSet = new Set(realtimeHub.getOnlineUserIds());
     return {
       peers: employees.map((emp) => ({
         ...emp,
         isOnline: onlineSet.has(String(emp.userId)),
+        unreadCount: unreadBySender.get(String(emp.userId)) || 0,
       })),
     };
   },
 
   listDirectMessages: async ({ actorUser, peerUserId }) => {
-    const messages = await DirectMessage.find({
-      $or: [
-        { senderId: actorUser._id, recipientId: peerUserId },
-        { senderId: peerUserId, recipientId: actorUser._id },
-      ],
-    })
-      .sort({ createdAt: 1 })
-      .limit(150)
-      .lean();
+    const [messages] = await Promise.all([
+      DirectMessage.find({
+        $or: [
+          { senderId: actorUser._id, recipientId: peerUserId },
+          { senderId: peerUserId, recipientId: actorUser._id },
+        ],
+      })
+        .sort({ createdAt: 1 })
+        .limit(150)
+        .lean(),
+      DirectMessage.updateMany(
+        { senderId: peerUserId, recipientId: actorUser._id, readAt: null },
+        { $set: { readAt: new Date() } }
+      ),
+      notificationService.markDmNotificationsAsRead(actorUser._id, peerUserId),
+    ]);
     return { messages };
   },
 
-  sendDirectMessage: async ({ actorUser, peerUserId, content, attachments = [] }) => {
+  sendDirectMessage: async ({
+    actorUser,
+    actorEmployee,
+    peerUserId,
+    content,
+    attachments = [],
+  }) => {
     const recipient = await User.findById(peerUserId).select('_id isActive').lean();
     if (!recipient) {
       throw new ApiError(404, 'Recipient user not found.');
@@ -258,11 +313,43 @@ export const collaborationService = {
       attachments,
     });
     const obj = dm.toObject();
+
+    if (String(peerUserId) !== String(actorUser._id)) {
+      const senderName = resolveActorName(actorUser, actorEmployee);
+      await notificationService.createNotification({
+        recipientId: peerUserId,
+        title: `New message from ${senderName}`,
+        message: formatMessagePreview(content, 160),
+        type: 'direct_message',
+        metadata: {
+          senderId: String(actorUser._id),
+          senderName,
+          directMessageId: String(dm._id),
+        },
+      });
+    }
+
     realtimeHub.sendToUsers([actorUser._id, peerUserId], {
       type: 'direct_message',
       message: obj,
     });
     return obj;
+  },
+
+  getUnreadSummary: async ({ actorUser }) => {
+    const [dmUnreadCount, unreadByChannel] = await Promise.all([
+      DirectMessage.countDocuments({ recipientId: actorUser._id, readAt: null }),
+      notificationService.getUnreadChannelCounts(actorUser._id),
+    ]);
+    let channelUnreadCount = 0;
+    for (const count of unreadByChannel.values()) {
+      channelUnreadCount += count;
+    }
+    return {
+      dmUnreadCount,
+      channelUnreadCount,
+      totalUnreadCount: dmUnreadCount + channelUnreadCount,
+    };
   },
 
   togglePinMessage: async ({ messageId }) => {

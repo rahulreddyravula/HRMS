@@ -1,12 +1,22 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../hooks/useAuth';
+import {
+  CHAT_NOTIFICATION_TYPES,
+  getWebNotificationPermission,
+  requestWebNotificationPermission,
+  resolveNotificationTargetPath,
+  showWebNotification,
+} from '../utils/webNotifications';
 
 const RealtimeContext = createContext({
   wsConnected: false,
   onlineCount: 0,
   wsRef: { current: null },
+  webNotificationPermission: 'default',
+  enableWebNotifications: async () => 'default',
   sendEvent: () => false,
   subscribeMessages: () => () => {},
 });
@@ -33,14 +43,26 @@ const MODULE_QUERY_KEYS = {
 export const RealtimeProvider = ({ children }) => {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [wsConnected, setWsConnected] = useState(false);
   const [onlineCount, setOnlineCount] = useState(0);
+  const [webNotificationPermission, setWebNotificationPermission] = useState(
+    getWebNotificationPermission
+  );
 
   const wsRef = useRef(null);
   const listenersRef = useRef(new Set());
   const reconnectTimerRef = useRef(null);
   const attemptRef = useRef(0);
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+
+  const enableWebNotifications = useCallback(async () => {
+    const result = await requestWebNotificationPermission();
+    setWebNotificationPermission(result);
+    return result;
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -98,14 +120,34 @@ export const RealtimeProvider = ({ children }) => {
               setOnlineCount(Number(data.onlineCount || 0));
               queryClient.invalidateQueries({ queryKey: ['collaboration', 'dm-peers'] });
             } else if (data.type === 'notification:new') {
-              if (data.notification?.title) {
-                toast.info(data.notification.title, {
-                  description: data.notification.message,
+              const notif = data.notification;
+              if (notif?.title) {
+                const targetPath = resolveNotificationTargetPath(notif);
+                const isChat = CHAT_NOTIFICATION_TYPES.has(notif.type);
+                toast.info(notif.title, {
+                  description: notif.message,
+                  action: {
+                    label: isChat ? 'Open Chat' : 'View',
+                    onClick: () => navigateRef.current(targetPath),
+                  },
+                });
+                showWebNotification({
+                  title: notif.title,
+                  body: notif.message,
+                  tag:
+                    notif._id ||
+                    `${notif.type || 'notif'}-${notif.metadata?.channelId || notif.metadata?.senderId || ''}`,
+                  onClick: () => navigateRef.current(targetPath),
                 });
               }
               queryClient.invalidateQueries({ queryKey: ['notifications'] });
+              if (CHAT_NOTIFICATION_TYPES.has(notif?.type)) {
+                queryClient.invalidateQueries({ queryKey: ['collaboration', 'unread-summary'] });
+                queryClient.invalidateQueries({ queryKey: ['collaboration', 'channels'] });
+                queryClient.invalidateQueries({ queryKey: ['collaboration', 'dm-peers'] });
+              }
             } else if (data.type === 'mention_alert') {
-              toast.info(`You were @mentioned in #${data.channelName || 'channel'}`);
+              queryClient.invalidateQueries({ queryKey: ['collaboration', 'unread-summary'] });
             } else if (data.type === 'domain:update' && data.module) {
               const targets = MODULE_QUERY_KEYS[data.module] || [[data.module]];
               for (const key of targets) {
@@ -115,8 +157,14 @@ export const RealtimeProvider = ({ children }) => {
               queryClient.invalidateQueries({
                 queryKey: ['collaboration', 'messages', data.channelId],
               });
+              if (data.type === 'channel_message') {
+                queryClient.invalidateQueries({ queryKey: ['collaboration', 'channels'] });
+                queryClient.invalidateQueries({ queryKey: ['collaboration', 'unread-summary'] });
+              }
             } else if (data.type === 'direct_message') {
               queryClient.invalidateQueries({ queryKey: ['collaboration', 'dm'] });
+              queryClient.invalidateQueries({ queryKey: ['collaboration', 'dm-peers'] });
+              queryClient.invalidateQueries({ queryKey: ['collaboration', 'unread-summary'] });
             }
 
             for (const fn of listenersRef.current) {
@@ -171,6 +219,8 @@ export const RealtimeProvider = ({ children }) => {
         wsConnected,
         onlineCount,
         wsRef,
+        webNotificationPermission,
+        enableWebNotifications,
         sendEvent,
         subscribeMessages,
       }}

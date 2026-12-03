@@ -23,7 +23,7 @@ import {
   getDefaultDashboardPath,
 } from '../../utils/permissions';
 
-export const getNavItemsForRole = (role, unreadCount = 0) => {
+export const getNavItemsForRole = (role, unreadCount = 0, chatUnreadCount = 0) => {
   const items = [
     {
       label: 'Dashboard',
@@ -92,6 +92,7 @@ export const getNavItemsForRole = (role, unreadCount = 0) => {
     label: 'Team Hub',
     to: '/workspace',
     icon: MessageSquare,
+    badge: chatUnreadCount > 0 ? chatUnreadCount : null,
   });
 
   items.push({
@@ -124,9 +125,9 @@ export const getNavItemsForRole = (role, unreadCount = 0) => {
   return items;
 };
 
-export const Sidebar = ({ unreadCount = 0 }) => {
+export const Sidebar = ({ unreadCount = 0, chatUnreadCount = 0 }) => {
   const { role } = useAuth();
-  const navItems = getNavItemsForRole(role, unreadCount);
+  const navItems = getNavItemsForRole(role, unreadCount, chatUnreadCount);
 
   return (
     <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-border bg-surface lg:flex">

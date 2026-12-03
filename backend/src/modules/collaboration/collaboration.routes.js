@@ -26,6 +26,7 @@ const router = Router();
 
 router.use(authenticate);
 
+router.get('/unread-summary', collaborationController.getUnreadSummary);
 router.get('/channels', collaborationController.listChannels);
 router.post(
   '/channels',

@@ -1,6 +1,11 @@
 import apiClient from '../../services/apiClient';
 import { API_ENDPOINTS } from '../../services/apiEndpoints';
 
+export const getCollaborationUnreadSummary = async () => {
+  const { data } = await apiClient.get(API_ENDPOINTS.COLLABORATION.UNREAD_SUMMARY);
+  return data;
+};
+
 export const getChannels = async () => {
   const { data } = await apiClient.get(API_ENDPOINTS.COLLABORATION.CHANNELS);
   return data;

@@ -8,11 +8,11 @@ import { useAuth } from '../../hooks/useAuth';
 import { getDefaultDashboardPath } from '../../utils/permissions';
 import { getNavItemsForRole } from './Sidebar';
 
-export const MobileNavigation = ({ unreadCount = 0 }) => {
+export const MobileNavigation = ({ unreadCount = 0, chatUnreadCount = 0 }) => {
   const dispatch = useDispatch();
   const isOpen = useSelector((state) => state.ui.mobileNavOpen);
   const { role } = useAuth();
-  const navItems = getNavItemsForRole(role, unreadCount);
+  const navItems = getNavItemsForRole(role, unreadCount, chatUnreadCount);
 
   useEffect(() => {
     if (!isOpen) return undefined;

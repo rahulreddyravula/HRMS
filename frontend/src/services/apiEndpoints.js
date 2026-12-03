@@ -110,6 +110,7 @@ export const API_ENDPOINTS = Object.freeze({
     TAX_SUMMARY: '/finance/tax-summary',
   },
   COLLABORATION: {
+    UNREAD_SUMMARY: '/collaboration/unread-summary',
     CHANNELS: '/collaboration/channels',
     CHANNEL_MESSAGES: (channelId) => `/collaboration/channels/${channelId}/messages`,
     PIN_MESSAGE: (messageId) => `/collaboration/messages/${messageId}/pin`,

@@ -29,6 +29,7 @@ import {
   parseBankCsvLines,
 } from '../src/modules/finance/finance.service.js';
 import { extractMentionTokens } from '../src/modules/collaboration/collaboration.service.js';
+import { NOTIFICATION_TYPES } from '../src/modules/notifications/notification.model.js';
 import {
   computeBurnoutScoreFromSignals,
   computeMultiMonthTrend,
@@ -441,5 +442,47 @@ test('realtimeHub keeps presence count minimal globally and strips details from 
     assert.ok(sentFrames[1].timestamp);
   } finally {
     realtimeHub.clients.delete(fakeClient);
+  }
+});
+
+test('Notification types include direct_message and channel_message, and emitNotification targets only recipients', () => {
+  assert.ok(NOTIFICATION_TYPES.includes('direct_message'));
+  assert.ok(NOTIFICATION_TYPES.includes('channel_message'));
+
+  const user1Frames = [];
+  const user2Frames = [];
+  const mkClient = (userId, frames) => ({
+    userId,
+    socket: {
+      destroyed: false,
+      write: (buf) => {
+        const len = buf[1] & 0x7f;
+        const headerLen = len === 126 ? 4 : 2;
+        frames.push(JSON.parse(buf.subarray(headerLen).toString('utf8')));
+      },
+    },
+  });
+
+  const c1 = mkClient('user-dm-1', user1Frames);
+  const c2 = mkClient('user-dm-2', user2Frames);
+  realtimeHub.clients.add(c1);
+  realtimeHub.clients.add(c2);
+
+  try {
+    realtimeHub.emitNotification('user-dm-2', {
+      title: 'New message from Alice',
+      message: 'Hello there',
+      type: 'direct_message',
+      metadata: { senderId: 'user-dm-1' },
+    });
+
+    assert.equal(user1Frames.length, 0);
+    assert.equal(user2Frames.length, 1);
+    assert.equal(user2Frames[0].type, 'notification:new');
+    assert.equal(user2Frames[0].notification.type, 'direct_message');
+    assert.equal(user2Frames[0].notification.metadata.senderId, 'user-dm-1');
+  } finally {
+    realtimeHub.clients.delete(c1);
+    realtimeHub.clients.delete(c2);
   }
 });
