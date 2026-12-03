@@ -11,6 +11,16 @@ import Leave from '../src/modules/leaves/leave.model.js';
 import Notification from '../src/modules/notifications/notification.model.js';
 import AuditLog from '../src/modules/audit/auditLog.model.js';
 import RevokedToken from '../src/modules/auth/revokedToken.model.js';
+import SalaryStructure from '../src/modules/payroll/salaryStructure.model.js';
+import Payslip from '../src/modules/payroll/payslip.model.js';
+import Goal from '../src/modules/performance/goal.model.js';
+import PerformanceReview from '../src/modules/performance/performanceReview.model.js';
+import Budget from '../src/modules/finance/budget.model.js';
+import Expense from '../src/modules/finance/expense.model.js';
+import Invoice from '../src/modules/finance/invoice.model.js';
+import Channel from '../src/modules/collaboration/channel.model.js';
+import Message from '../src/modules/collaboration/message.model.js';
+import Task from '../src/modules/collaboration/task.model.js';
 
 const createClient = (baseUrl) => {
   let cookieHeader = '';
@@ -366,6 +376,158 @@ const runTests = async () => {
     assert.equal((await employee.patch(`/notifications/${notifs.json.data.notifications[0]._id}/read`)).status, 200);
     console.log('✓ Dashboards, reports & notifications verified');
 
+    const createdGoalIds = [];
+    const createdReviewIds = [];
+    const createdBudgetIds = [];
+    const createdExpenseIds = [];
+    const createdInvoiceIds = [];
+    const createdChannelIds = [];
+    const createdTaskIds = [];
+
+    // 13b. Payroll module (Salary structure, payroll run, employee payslip, paid status)
+    const upsertStruct = await hr.put(`/payroll/structures/${empId}`, {
+      baseSalary: 6000,
+      hra: 1200,
+      allowances: 800,
+      pfDeduction: 300,
+      taxRate: 10,
+      currency: 'USD',
+    });
+    assert.equal(upsertStruct.status, 200);
+    assert.equal((await employee.get('/payroll/structures')).status, 403);
+
+    const payrollRun = await hr.post('/payroll/run', {
+      month: 11,
+      year: 2026,
+      employeeId: empId,
+      bonus: 500,
+    });
+    assert.equal(payrollRun.status, 201);
+    assert.equal(payrollRun.json.data.count, 1);
+
+    const myPayslips = await employee.get('/payroll/payslips/my');
+    assert.equal(myPayslips.status, 200);
+    assert.ok(myPayslips.json.data.payslips.length >= 1);
+    const payslipId = myPayslips.json.data.payslips[0]._id;
+    assert.equal(
+      (await hr.patch(`/payroll/payslips/${payslipId}/status`, { status: 'paid' })).status,
+      200
+    );
+    console.log('✓ Payroll structures, monthly run & payslip payout verified');
+
+    // 13c. Organization Chart & Performance (OKRs & Reviews)
+    const orgChart = await employee.get('/performance/org-chart');
+    assert.equal(orgChart.status, 200);
+    assert.ok(Array.isArray(orgChart.json.data.hierarchy));
+
+    const createGoalRes = await employee.post('/performance/goals', {
+      title: 'Ship API security tests',
+      category: 'quality',
+      period: 'Q4 2026',
+      targetValue: 100,
+      currentValue: 50,
+      unit: '%',
+    });
+    assert.equal(createGoalRes.status, 201);
+    const goalId = createGoalRes.json.data.goal._id;
+    createdGoalIds.push(goalId);
+    assert.equal(
+      (await employee.patch(`/performance/goals/${goalId}`, { currentValue: 100 })).json.data.goal
+        .progressPct,
+      100
+    );
+
+    const createReviewRes = await manager.post('/performance/reviews', {
+      employeeId: empId,
+      period: 'Q4 2026',
+      managerRating: 4.5,
+      finalRating: 4.5,
+      strengths: 'Strong ownership',
+      status: 'finalized',
+    });
+    assert.equal(createReviewRes.status, 201);
+    createdReviewIds.push(createReviewRes.json.data.review._id);
+    console.log('✓ Org chart, goals & performance reviews verified');
+
+    // 13d. Accounting & Finance (Budgets, Expenses, Invoices, Financial Summary)
+    const budgetRes = await admin.put('/finance/budgets', {
+      departmentId: deptId,
+      fiscalYear: 2026,
+      quarter: 'ANNUAL',
+      allocatedAmount: 50000,
+    });
+    assert.equal(budgetRes.status, 200);
+    createdBudgetIds.push(budgetRes.json.data.budget._id);
+
+    const expenseRes = await employee.post('/finance/expenses', {
+      title: 'Cloud Test Environment',
+      category: 'software',
+      amount: 250,
+      expenseDate: '2026-11-15',
+    });
+    assert.equal(expenseRes.status, 201);
+    const expenseId = expenseRes.json.data.expense._id;
+    createdExpenseIds.push(expenseId);
+    assert.equal(
+      (await manager.patch(`/finance/expenses/${expenseId}/status`, { status: 'approved' })).status,
+      200
+    );
+
+    const invoiceRes = await admin.post('/finance/invoices', {
+      clientName: 'Acme Corp',
+      issueDate: '2026-11-01',
+      dueDate: '2026-11-30',
+      taxRate: 10,
+      items: [{ description: 'Platform Consulting', quantity: 1, unitPrice: 5000 }],
+    });
+    assert.equal(invoiceRes.status, 201);
+    const invoiceId = invoiceRes.json.data.invoice._id;
+    createdInvoiceIds.push(invoiceId);
+    assert.equal((await admin.patch(`/finance/invoices/${invoiceId}/status`, { status: 'paid' })).status, 200);
+
+    const finSummary = await admin.get('/finance/summary?fiscalYear=2026');
+    assert.equal(finSummary.status, 200);
+    assert.ok(finSummary.json.data.kpis.totalCollected >= 5500);
+    console.log('✓ Accounting & Finance (budgets, expenses, invoices, summary) verified');
+
+    // 13e. Business Communication & Task Coordination
+    const channelRes = await manager.post('/collaboration/channels', {
+      name: `sprint-${String(uniqueSuffix).slice(-4)}`,
+      type: 'project',
+    });
+    assert.equal(channelRes.status, 201);
+    const channelId = channelRes.json.data.channel._id;
+    createdChannelIds.push(channelId);
+
+    const msgRes = await employee.post(`/collaboration/channels/${channelId}/messages`, {
+      content: 'Ready for sprint review!',
+    });
+    assert.equal(msgRes.status, 201);
+
+    const taskRes = await manager.post('/collaboration/tasks', {
+      title: 'Verify release checklist',
+      assigneeId: empId,
+      priority: 'high',
+      channelId,
+    });
+    assert.equal(taskRes.status, 201);
+    const taskId = taskRes.json.data.task._id;
+    createdTaskIds.push(taskId);
+    assert.equal((await employee.patch(`/collaboration/tasks/${taskId}`, { status: 'done' })).status, 200);
+    console.log('✓ Business communication channels, messages & tasks verified');
+
+    // 13f. Workforce Burnout & Leave-Conflict Radar
+    const radarRes = await manager.get('/radar?windowDays=30&lookaheadDays=30');
+    assert.equal(radarRes.status, 200);
+    assert.ok(Array.isArray(radarRes.json.data.employeeRisks));
+    assert.ok(Array.isArray(radarRes.json.data.leaveConflicts));
+
+    const nudgeRes = await manager.post(`/radar/nudge/${empId}`, {
+      message: 'Great work lately — remember to take time to recharge.',
+    });
+    assert.equal(nudgeRes.status, 200);
+    console.log('✓ Workforce Burnout & Leave-Conflict Radar verified');
+
     // 14. Password flows (zero reset-token leakage in HTTP response) + JWT revocation on logout
     const chPwd = await employee.post('/auth/change-password', {
       currentPassword: 'Password#123',
@@ -407,6 +569,16 @@ const runTests = async () => {
 
     console.log('\nALL E2E & SECURITY VERIFICATION CHECKS PASSED!');
   } finally {
+    await SalaryStructure.deleteMany({ employeeId: { $in: createdEmployeeIds } });
+    await Payslip.deleteMany({ employeeId: { $in: createdEmployeeIds } });
+    await Goal.deleteMany({ employeeId: { $in: createdEmployeeIds } });
+    await PerformanceReview.deleteMany({ employeeId: { $in: createdEmployeeIds } });
+    await Budget.deleteMany({ departmentId: { $in: createdDeptIds } });
+    await Expense.deleteMany({ employeeId: { $in: createdEmployeeIds } });
+    await Invoice.deleteMany({ _id: { $in: createdInvoiceIds } });
+    await Message.deleteMany({ channelId: { $in: createdChannelIds } });
+    await Channel.deleteMany({ _id: { $in: createdChannelIds } });
+    await Task.deleteMany({ _id: { $in: createdTaskIds } });
     await Attendance.deleteMany({ employeeId: { $in: createdEmployeeIds } });
     await Leave.deleteMany({ employeeId: { $in: createdEmployeeIds } });
     await Notification.deleteMany({ recipientId: { $in: createdUserIds } });

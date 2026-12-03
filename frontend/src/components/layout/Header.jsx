@@ -14,6 +14,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { toggleMobileNav, toggleThemeMode } from '../../app/uiSlice';
+import { useRealtime } from '../../app/RealtimeContext';
 import { resolveThemeMode } from '../../styles/theme';
 import { clearAuthSession } from '../../features/auth/authSlice';
 import { logoutRequest } from '../../features/auth/authApi';
@@ -28,6 +29,7 @@ export const Header = ({ unreadCount = 0 }) => {
   const queryClient = useQueryClient();
   const themeMode = useSelector((state) => state.ui.themeMode);
   const resolvedTheme = resolveThemeMode(themeMode);
+  const { wsConnected, onlineCount } = useRealtime();
   const { user, employee, role } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -77,6 +79,26 @@ export const Header = ({ unreadCount = 0 }) => {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        <span
+          title={
+            wsConnected
+              ? `Real-time WebSocket active (${onlineCount} online)`
+              : 'Connecting to real-time WebSocket...'
+          }
+          className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium sm:inline-flex ${
+            wsConnected
+              ? 'border-green-200 bg-success-light text-success dark:border-green-800/70'
+              : 'border-border bg-surface-subtle text-muted'
+          }`}
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${
+              wsConnected ? 'animate-pulse bg-success' : 'bg-amber-400'
+            }`}
+          />
+          {wsConnected ? `Live (${onlineCount})` : 'Syncing'}
+        </span>
+
         <button
           type="button"
           onClick={() => dispatch(toggleThemeMode())}

@@ -26,6 +26,13 @@ export const csrfOriginGuard = (req, res, next) => {
   if (!STATE_CHANGING_METHODS.has(req.method)) {
     return next();
   }
+  // External SAML 2.0 IdP POST assertions & Payment Webhooks originate cross-site and are verified cryptographically
+  if (
+    req.originalUrl?.startsWith('/api/v1/auth/sso/saml/acs') ||
+    req.originalUrl?.startsWith('/api/v1/finance/webhooks/payment')
+  ) {
+    return next();
+  }
 
   const secFetchSite = req.headers['sec-fetch-site'];
   const originHeader = req.headers.origin;
@@ -80,6 +87,9 @@ export const hppGuard = (req, res, next) => {
  */
 export const enforceJsonContentType = (req, res, next) => {
   if (!STATE_CHANGING_METHODS.has(req.method)) {
+    return next();
+  }
+  if (req.originalUrl?.startsWith('/api/v1/auth/sso/saml/acs')) {
     return next();
   }
 

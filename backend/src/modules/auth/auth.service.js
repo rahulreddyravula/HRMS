@@ -9,6 +9,12 @@ import RevokedToken from './revokedToken.model.js';
 import { recordAuditLog } from '../audit/auditLog.service.js';
 import { notificationService } from '../notifications/notification.service.js';
 import { sendPasswordResetEmail } from '../../utils/mailer.js';
+import redisManager from '../../utils/redisClient.js';
+import {
+  buildOtpAuthUri,
+  generateTotpSecret,
+  verifyTotpCode,
+} from '../../utils/totp.js';
 
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
@@ -54,6 +60,9 @@ export const revokeToken = async ({ jti, userId, exp, reason = 'logout' }) => {
   const expiresAt = exp
     ? new Date(exp * 1000)
     : new Date(Date.now() + parseDurationMs(env.jwtExpiresIn));
+  const ttlSeconds = Math.max(60, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
+
+  await redisManager.setRevokedTokenFlag(jti, ttlSeconds);
 
   try {
     await RevokedToken.updateOne(
@@ -67,7 +76,7 @@ export const revokeToken = async ({ jti, userId, exp, reason = 'logout' }) => {
 };
 
 export const authService = {
-  login: async ({ email, password, req }) => {
+  login: async ({ email, password, totpCode, req }) => {
     const user = await userRepository.findByEmail(email, { includeSecrets: true });
     if (!user) {
       // Constant-time mitigation so unknown emails do not respond noticeably faster
@@ -130,6 +139,24 @@ export const authService = {
       throw new ApiError(403, 'Your employee record is inactive. Please contact HR/Admin.');
     }
 
+    if (user.twoFactorEnabled) {
+      if (!totpCode) {
+        return {
+          requiresTwoFactor: true,
+          token: null,
+          user: null,
+          employee: null,
+        };
+      }
+      const userWithSecret = await userRepository.findById(user._id, {
+        includeSecrets: true,
+      });
+      const validCode = verifyTotpCode(userWithSecret?.twoFactorSecret, totpCode);
+      if (!validCode) {
+        throw new ApiError(401, 'Invalid 2FA verification code.');
+      }
+    }
+
     user.failedLoginAttempts = 0;
     user.lockUntil = null;
     user.lastLoginAt = new Date();
@@ -147,10 +174,64 @@ export const authService = {
     });
 
     return {
+      requiresTwoFactor: false,
       token,
       user: user.toJSON(),
       employee: employee || null,
     };
+  },
+
+  setupTwoFactor: async ({ userId }) => {
+    const user = await userRepository.findById(userId, { includeSecrets: true });
+    if (!user) throw new ApiError(404, 'User not found.');
+    const secret = generateTotpSecret();
+    user.twoFactorSecret = secret;
+    await user.save({ validateBeforeSave: false });
+    return {
+      secret,
+      otpauthUri: buildOtpAuthUri({ email: user.email, secret }),
+    };
+  },
+
+  enableTwoFactor: async ({ userId, code, req }) => {
+    const user = await userRepository.findById(userId, { includeSecrets: true });
+    if (!user || !user.twoFactorSecret) {
+      throw new ApiError(400, 'Initialize 2FA setup before enabling.');
+    }
+    if (!verifyTotpCode(user.twoFactorSecret, code)) {
+      throw new ApiError(400, 'Invalid 6-digit verification code.');
+    }
+    user.twoFactorEnabled = true;
+    await user.save({ validateBeforeSave: false });
+    await recordAuditLog({
+      actorId: user._id,
+      action: 'AUTH_2FA_ENABLED',
+      targetType: 'User',
+      targetId: user._id,
+      req,
+    });
+    return { twoFactorEnabled: true };
+  },
+
+  disableTwoFactor: async ({ userId, code, req }) => {
+    const user = await userRepository.findById(userId, { includeSecrets: true });
+    if (!user || !user.twoFactorEnabled) {
+      throw new ApiError(400, '2FA is not currently enabled.');
+    }
+    if (!verifyTotpCode(user.twoFactorSecret, code)) {
+      throw new ApiError(400, 'Invalid 6-digit verification code.');
+    }
+    user.twoFactorEnabled = false;
+    user.twoFactorSecret = null;
+    await user.save({ validateBeforeSave: false });
+    await recordAuditLog({
+      actorId: user._id,
+      action: 'AUTH_2FA_DISABLED',
+      targetType: 'User',
+      targetId: user._id,
+      req,
+    });
+    return { twoFactorEnabled: false };
   },
 
   logoutByToken: async (token, req) => {

@@ -33,6 +33,27 @@ const attendanceSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    lateMinutes: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    overtimeMinutes: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    shiftId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Shift',
+      default: null,
+    },
+    location: {
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+      ipAddress: { type: String, default: '' },
+      withinGeofence: { type: Boolean, default: true },
+    },
     status: {
       type: String,
       enum: ATTENDANCE_STATUSES,

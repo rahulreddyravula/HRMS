@@ -56,6 +56,24 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    twoFactorEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    twoFactorSecret: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    ssoProvider: {
+      type: String,
+      enum: ['local', 'google', 'microsoft', 'saml'],
+      default: 'local',
+    },
+    ssoSubject: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -67,6 +85,7 @@ const userSchema = new mongoose.Schema(
         delete ret.passwordResetExpires;
         delete ret.failedLoginAttempts;
         delete ret.lockUntil;
+        delete ret.twoFactorSecret;
         return ret;
       },
     },

@@ -17,6 +17,7 @@ import ErrorState from '../../components/common/ErrorState';
 import AttendanceChart from '../../components/charts/AttendanceChart';
 import DepartmentChart from '../../components/charts/DepartmentChart';
 import EmployeeGrowthChart from '../../components/charts/EmployeeGrowthChart';
+import ModulePulseBar from './ModulePulseBar';
 import { getAdminDashboard } from './dashboardApi';
 import { getEmployees } from '../employees/employeeApi';
 import { getEmployeesReport } from '../reports/reportsApi';
@@ -143,6 +144,8 @@ export const AdminDashboard = () => {
           tone="danger"
         />
       </div>
+
+      <ModulePulseBar />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <EmployeeGrowthChart data={growthData} />

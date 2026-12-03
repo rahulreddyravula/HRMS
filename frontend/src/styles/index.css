@@ -185,27 +185,35 @@
 
 @layer components {
   .ph-card {
-    @apply rounded-xl border border-border bg-surface shadow-card;
+    @apply min-w-0 rounded-xl border border-border/80 bg-surface shadow-sm transition-shadow duration-200;
   }
 
   .ph-card-padded {
-    @apply rounded-xl border border-border bg-surface p-5 shadow-card;
+    @apply min-w-0 rounded-xl border border-border/80 bg-surface p-5 shadow-sm transition-shadow duration-200 hover:shadow-md;
   }
 
   .ph-card-section {
-    @apply rounded-xl border border-border bg-surface p-6 shadow-card;
+    @apply min-w-0 rounded-xl border border-border/80 bg-surface p-6 shadow-sm;
   }
 
   .ph-auth-card {
-    @apply rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8;
+    @apply rounded-2xl border border-border/80 bg-surface p-6 shadow-md sm:p-8;
   }
 
   .ph-filter-bar {
-    @apply rounded-xl border border-border bg-surface p-4 shadow-card;
+    @apply rounded-xl border border-border/80 bg-surface p-4 shadow-sm;
+  }
+
+  .ph-tab-strip {
+    @apply inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-border/80 bg-surface-subtle p-1;
+  }
+
+  .ph-toolbar-group {
+    @apply inline-flex flex-wrap items-center gap-1 rounded-xl border border-border/80 bg-surface p-1 shadow-sm;
   }
 
   .ph-empty-state {
-    @apply flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center;
+    @apply flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center shadow-sm;
   }
 
   .ph-error-state {
@@ -277,7 +285,11 @@
   }
 
   .ph-btn {
-    @apply inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .ph-btn svg {
+    @apply shrink-0;
   }
 
   .ph-btn-primary {
@@ -301,15 +313,15 @@
   }
 
   .ph-btn-sm {
-    @apply h-8 rounded-lg px-3 text-xs;
+    @apply min-h-8 rounded-lg px-3 py-1.5 text-xs;
   }
 
   .ph-btn-md {
-    @apply h-10 rounded-lg px-4 text-sm;
+    @apply min-h-10 rounded-lg px-4 py-2 text-sm;
   }
 
   .ph-btn-lg {
-    @apply h-11 rounded-lg px-5 text-sm;
+    @apply min-h-11 rounded-lg px-5 py-2.5 text-sm;
   }
 
   .ph-badge {
@@ -357,7 +369,7 @@
   }
 
   .ph-table-shell {
-    @apply overflow-hidden rounded-xl border border-border bg-surface shadow-card;
+    @apply overflow-hidden rounded-xl border border-border/80 bg-surface shadow-sm;
   }
 
   .ph-table {
@@ -365,11 +377,11 @@
   }
 
   .ph-thead {
-    @apply bg-surface-subtle;
+    @apply bg-surface-subtle/90;
   }
 
   .ph-th {
-    @apply whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted;
+    @apply whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted;
   }
 
   .ph-tbody {

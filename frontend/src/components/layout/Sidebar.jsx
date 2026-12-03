@@ -8,6 +8,13 @@ import {
   BarChart3,
   Bell,
   Settings,
+  Banknote,
+  Network,
+  Wallet,
+  MessageSquare,
+  Activity,
+  CalendarRange,
+  Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -49,6 +56,48 @@ export const getNavItemsForRole = (role, unreadCount = 0) => {
     label: 'Leaves',
     to: '/leaves',
     icon: CalendarDays,
+  });
+
+  items.push({
+    label: 'Shifts & Holidays',
+    to: '/shifts',
+    icon: CalendarRange,
+  });
+
+  items.push({
+    label: 'Talent & Onboarding',
+    to: '/talent',
+    icon: Briefcase,
+  });
+
+  items.push({
+    label: 'Payroll',
+    to: '/payroll',
+    icon: Banknote,
+  });
+
+  items.push({
+    label: 'Org & Performance',
+    to: '/performance',
+    icon: Network,
+  });
+
+  items.push({
+    label: 'Finance',
+    to: '/finance',
+    icon: Wallet,
+  });
+
+  items.push({
+    label: 'Team Hub',
+    to: '/workspace',
+    icon: MessageSquare,
+  });
+
+  items.push({
+    label: 'Burnout Radar',
+    to: '/radar',
+    icon: Activity,
   });
 
   if (canViewReports(role)) {

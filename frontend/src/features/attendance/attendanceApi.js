@@ -30,3 +30,13 @@ export const correctAttendance = async (id, payload) => {
   const response = await apiClient.patch(API_ENDPOINTS.ATTENDANCE.BY_ID(id), payload);
   return response.data;
 };
+
+export const getAttendancePolicy = async () => {
+  const response = await apiClient.get(API_ENDPOINTS.ATTENDANCE.POLICY);
+  return response.data;
+};
+
+export const updateAttendancePolicy = async (payload) => {
+  const response = await apiClient.put(API_ENDPOINTS.ATTENDANCE.POLICY, payload);
+  return response.data;
+};

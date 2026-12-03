@@ -5,6 +5,7 @@ import asyncHandler from '../utils/asyncHandler.js';
 import User from '../modules/users/user.model.js';
 import Employee from '../modules/employees/employee.model.js';
 import RevokedToken from '../modules/auth/revokedToken.model.js';
+import redisManager from '../utils/redisClient.js';
 
 export const extractBearerOrCookieToken = (req) => {
   let token = req.cookies?.[env.cookieName];
@@ -44,8 +45,17 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     throw new ApiError(401, 'Malformed authentication token.');
   }
 
+  const fastRevoked = await redisManager.isTokenRevokedFast(decoded.jti);
+  if (fastRevoked) {
+    throw new ApiError(401, 'Session has been revoked. Please log in again.');
+  }
+
   const isRevoked = await RevokedToken.exists({ jti: decoded.jti });
   if (isRevoked) {
+    const remainingSec = decoded.exp
+      ? Math.max(60, decoded.exp - Math.floor(Date.now() / 1000))
+      : 3600;
+    await redisManager.setRevokedTokenFlag(decoded.jti, remainingSec);
     throw new ApiError(401, 'Session has been revoked. Please log in again.');
   }
 

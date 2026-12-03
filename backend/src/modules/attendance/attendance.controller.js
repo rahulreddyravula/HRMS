@@ -3,10 +3,27 @@ import ApiResponse from '../../utils/ApiResponse.js';
 import attendanceService from './attendance.service.js';
 
 export const attendanceController = {
+  getPolicy: asyncHandler(async (req, res) => {
+    const policy = await attendanceService.getPolicy();
+    return ApiResponse.send(res, 200, 'Attendance policy retrieved', { policy });
+  }),
+
+  updatePolicy: asyncHandler(async (req, res) => {
+    const policy = await attendanceService.updatePolicy({
+      payload: req.body,
+      actorUser: req.user,
+      req,
+    });
+    return ApiResponse.send(res, 200, 'Attendance policy updated', { policy });
+  }),
+
   checkIn: asyncHandler(async (req, res) => {
     const attendance = await attendanceService.checkIn({
       actorEmployee: req.employee,
       notes: req.body?.notes || '',
+      latitude: req.body?.latitude ?? null,
+      longitude: req.body?.longitude ?? null,
+      ipAddress: req.ip || '',
     });
     return ApiResponse.send(res, 201, 'Checked in successfully', { attendance });
   }),

@@ -8,6 +8,9 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed:admin": "node src/database/seedAdmin.js",
+    "seed:demo": "node src/database/seedDemo.js",
+    "redis:start": "wsl -d Ubuntu -u root -e /usr/bin/redis-server --bind 127.0.0.1 --protected-mode no --daemonize no",
+    "test:unit": "node --test tests/unit.test.js",
     "test:e2e": "node tests/e2e.verify.js"
   },
   "keywords": [
@@ -30,6 +33,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.9.5",
     "nodemailer": "^10.6.2",
+    "redis": "^6.4.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {

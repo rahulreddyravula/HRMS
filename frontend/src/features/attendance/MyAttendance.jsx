@@ -43,8 +43,28 @@ export const MyAttendance = () => {
       }),
   });
 
+  const getBrowserCoords = () =>
+    new Promise((resolve) => {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        resolve({});
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          resolve({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+          }),
+        () => resolve({}),
+        { timeout: 3000 }
+      );
+    });
+
   const checkInMutation = useMutation({
-    mutationFn: () => checkIn({}),
+    mutationFn: async () => {
+      const coords = await getBrowserCoords();
+      return checkIn(coords);
+    },
     onSuccess: () => {
       toast.success('Checked in successfully');
       queryClient.invalidateQueries({ queryKey: ['attendance'] });
@@ -106,12 +126,28 @@ export const MyAttendance = () => {
     {
       key: 'totalWorkingMinutes',
       label: 'Working Hours',
-      render: (row) => formatWorkingMinutes(row.totalWorkingMinutes),
+      render: (row) => (
+        <span>
+          {formatWorkingMinutes(row.totalWorkingMinutes)}
+          {row.overtimeMinutes > 0 && (
+            <span className="ml-1.5 text-xs font-semibold text-primary">
+              (+{row.overtimeMinutes}m OT)
+            </span>
+          )}
+        </span>
+      ),
     },
     {
       key: 'status',
       label: 'Status',
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (row) => (
+        <div className="flex items-center gap-1.5">
+          <StatusBadge status={row.status} />
+          {row.lateMinutes > 0 && (
+            <span className="text-[11px] text-amber-600">+{row.lateMinutes}m late</span>
+          )}
+        </div>
+      ),
     },
     {
       key: 'notes',

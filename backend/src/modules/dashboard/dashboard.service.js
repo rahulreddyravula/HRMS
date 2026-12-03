@@ -8,87 +8,92 @@ import Employee from '../employees/employee.model.js';
 import Attendance from '../attendance/attendance.model.js';
 import Leave from '../leaves/leave.model.js';
 import dashboardRepository from './dashboard.repository.js';
+import redisManager from '../../utils/redisClient.js';
 
 export const dashboardService = {
   getAdminDashboard: async () => {
     const now = new Date();
     const todayKey = formatDateKey(now);
-    const { year, month } = getOrgTimeParts(now);
-    const monthRange = getMonthDateKeyRange(year, month);
+    return redisManager.cacheRemember(`dashboard:admin:${todayKey}`, 20, async () => {
+      const { year, month } = getOrgTimeParts(now);
+      const monthRange = getMonthDateKeyRange(year, month);
 
-    const [
-      employeeCounts,
-      departmentStats,
-      todaysAttendance,
-      monthlyAttendanceSummary,
-      pendingLeaves,
-    ] = await Promise.all([
-      dashboardRepository.getEmployeeCounts(),
-      dashboardRepository.getDepartmentStats(),
-      dashboardRepository.getAttendanceSummaryForRange({
-        startDateKey: todayKey,
-        endDateKey: todayKey,
-      }),
-      dashboardRepository.getAttendanceSummaryForRange(monthRange),
-      dashboardRepository.getPendingLeavesSummary({ limit: 10 }),
-    ]);
+      const [
+        employeeCounts,
+        departmentStats,
+        todaysAttendance,
+        monthlyAttendanceSummary,
+        pendingLeaves,
+      ] = await Promise.all([
+        dashboardRepository.getEmployeeCounts(),
+        dashboardRepository.getDepartmentStats(),
+        dashboardRepository.getAttendanceSummaryForRange({
+          startDateKey: todayKey,
+          endDateKey: todayKey,
+        }),
+        dashboardRepository.getAttendanceSummaryForRange(monthRange),
+        dashboardRepository.getPendingLeavesSummary({ limit: 10 }),
+      ]);
 
-    return {
-      dateKey: todayKey,
-      totalEmployees: employeeCounts.totalEmployees,
-      activeEmployees: employeeCounts.activeEmployees,
-      employeeStatusBreakdown: employeeCounts.byStatus,
-      totalDepartments: departmentStats.totalDepartments,
-      activeDepartments: departmentStats.activeDepartments,
-      todaysAttendance: {
-        ...todaysAttendance,
-        notCheckedInCount: Math.max(
-          0,
-          employeeCounts.activeEmployees - todaysAttendance.totalRecords
-        ),
-      },
-      pendingLeaveRequests: pendingLeaves,
-      monthlyAttendanceSummary: {
-        year,
-        month,
-        ...monthlyAttendanceSummary,
-      },
-    };
+      return {
+        dateKey: todayKey,
+        totalEmployees: employeeCounts.totalEmployees,
+        activeEmployees: employeeCounts.activeEmployees,
+        employeeStatusBreakdown: employeeCounts.byStatus,
+        totalDepartments: departmentStats.totalDepartments,
+        activeDepartments: departmentStats.activeDepartments,
+        todaysAttendance: {
+          ...todaysAttendance,
+          notCheckedInCount: Math.max(
+            0,
+            employeeCounts.activeEmployees - todaysAttendance.totalRecords
+          ),
+        },
+        pendingLeaveRequests: pendingLeaves,
+        monthlyAttendanceSummary: {
+          year,
+          month,
+          ...monthlyAttendanceSummary,
+        },
+      };
+    });
   },
 
   getHrDashboard: async () => {
     const now = new Date();
     const todayKey = formatDateKey(now);
-    const { year, month } = getOrgTimeParts(now);
-    const monthRange = getMonthDateKeyRange(year, month);
+    return redisManager.cacheRemember(`dashboard:hr:${todayKey}`, 20, async () => {
+      const { year, month } = getOrgTimeParts(now);
+      const monthRange = getMonthDateKeyRange(year, month);
 
-    const [
-      employeeStats,
-      departmentStats,
-      todaysAttendance,
-      monthlyAttendance,
-      pendingLeaves,
-    ] = await Promise.all([
-      dashboardRepository.getEmployeeCounts(),
-      dashboardRepository.getDepartmentStats(),
-      dashboardRepository.getAttendanceSummaryForRange({
-        startDateKey: todayKey,
-        endDateKey: todayKey,
-      }),
-      dashboardRepository.getAttendanceSummaryForRange(monthRange),
-      dashboardRepository.getPendingLeavesSummary({ limit: 15 }),
-    ]);
+      const [
+        employeeStats,
+        departmentStats,
+        todaysAttendance,
+        monthlyAttendance,
+        pendingLeaves,
+      ] = await Promise.all([
+        dashboardRepository.getEmployeeCounts(),
+        dashboardRepository.getDepartmentStats(),
+        dashboardRepository.getAttendanceSummaryForRange({
+          startDateKey: todayKey,
+          endDateKey: todayKey,
+        }),
+        dashboardRepository.getAttendanceSummaryForRange(monthRange),
+        dashboardRepository.getPendingLeavesSummary({ limit: 15 }),
+      ]);
 
-    return {
-      dateKey: todayKey,
-      employeeStatistics: employeeStats,
-      departmentStatistics: departmentStats,
-      attendanceReports: {
-        today: todaysAttendance,
-        currentMonth: { year, month, ...monthlyAttendance },
-      },
-      pendingLeaveRequests: pendingLeaves,
-    };
+      return {
+        dateKey: todayKey,
+        employeeStatistics: employeeStats,
+        departmentStatistics: departmentStats,
+        attendanceReports: {
+          today: todaysAttendance,
+          currentMonth: { year, month, ...monthlyAttendance },
+        },
+        pendingLeaveRequests: pendingLeaves,
+      };
+    });
   },
 
   getManagerDashboard: async ({ actorEmployee }) => {

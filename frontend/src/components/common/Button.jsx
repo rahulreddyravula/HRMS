@@ -40,8 +40,12 @@ export const Button = forwardRef(
         className={`ph-btn ${VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary} ${SIZE_CLASSES[size] || SIZE_CLASSES.md} ${className}`}
         {...props}
       >
-        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : leftIcon}
-        <span>{children}</span>
+        {isLoading ? (
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+        ) : (
+          leftIcon
+        )}
+        {children}
         {!isLoading && rightIcon}
       </button>
     );

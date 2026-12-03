@@ -16,6 +16,9 @@ import {
 } from './middleware/security.js';
 import ApiError from './utils/ApiError.js';
 import ApiResponse from './utils/ApiResponse.js';
+import realtimeHub from './utils/realtimeHub.js';
+import redisManager from './utils/redisClient.js';
+import { isS3Configured } from './utils/s3Signer.js';
 
 import authRoutes from './modules/auth/auth.routes.js';
 import userRoutes from './modules/users/user.routes.js';
@@ -27,6 +30,14 @@ import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import notificationRoutes from './modules/notifications/notification.routes.js';
 import reportRoutes from './modules/reports/report.routes.js';
 import auditLogRoutes from './modules/audit/auditLog.routes.js';
+import payrollRoutes from './modules/payroll/payroll.routes.js';
+import performanceRoutes from './modules/performance/performance.routes.js';
+import financeRoutes from './modules/finance/finance.routes.js';
+import collaborationRoutes from './modules/collaboration/collaboration.routes.js';
+import radarRoutes from './modules/radar/radar.routes.js';
+import documentRoutes from './modules/documents/document.routes.js';
+import shiftRoutes from './modules/shifts/shifts.routes.js';
+import talentRoutes from './modules/talent/talent.routes.js';
 
 const app = express();
 
@@ -55,23 +66,33 @@ app.use(
   })
 );
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || env.allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new ApiError(403, 'CORS policy blocked request from untrusted origin.'));
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    maxAge: 600,
-  })
-);
+const corsMiddleware = cors({
+  origin: (origin, callback) => {
+    if (!origin || env.allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new ApiError(403, 'CORS policy blocked request from untrusted origin.'));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 600,
+});
+
+app.use((req, res, next) => {
+  if (
+    req.originalUrl?.startsWith('/api/v1/auth/sso/saml/acs') ||
+    req.originalUrl?.startsWith('/api/v1/finance/webhooks/payment')
+  ) {
+    return next();
+  }
+  return corsMiddleware(req, res, next);
+});
 
 app.use(enforceJsonContentType);
+app.use('/api/v1/documents', express.json({ limit: '4mb', strict: true }));
 app.use(express.json({ limit: '100kb', strict: true }));
+app.use('/api/v1/auth/sso/saml/acs', express.urlencoded({ extended: false, limit: '256kb', parameterLimit: 50 }));
 app.use(express.urlencoded({ extended: false, limit: '50kb', parameterLimit: 50 }));
 app.use(cookieParser());
 app.use(hppGuard);
@@ -86,6 +107,12 @@ app.get('/api/v1/health', (req, res) => {
     status: dbReady ? 'healthy' : 'degraded',
     database: dbReady ? 'connected' : 'disconnected',
     databaseName: mongoose.connection.name || null,
+    redis: redisManager.getMetrics(),
+    websocket: {
+      activeClients: realtimeHub.clients.size,
+      redisPubSub: realtimeHub.redisBound,
+    },
+    storageProvider: isS3Configured() ? 's3' : 'mongodb',
     environment: env.nodeEnv,
     timestamp: new Date().toISOString(),
   });
@@ -101,6 +128,14 @@ app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/audit-logs', auditLogRoutes);
+app.use('/api/v1/payroll', payrollRoutes);
+app.use('/api/v1/performance', performanceRoutes);
+app.use('/api/v1/finance', financeRoutes);
+app.use('/api/v1/collaboration', collaborationRoutes);
+app.use('/api/v1/radar', radarRoutes);
+app.use('/api/v1/documents', documentRoutes);
+app.use('/api/v1/shifts', shiftRoutes);
+app.use('/api/v1/talent', talentRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

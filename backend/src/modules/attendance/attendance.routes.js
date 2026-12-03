@@ -9,12 +9,24 @@ import {
   checkOutValidation,
   correctAttendanceValidation,
   listAttendanceValidation,
+  updatePolicyValidation,
 } from './attendance.validation.js';
 
 const router = Router();
 
 router.use(authenticate);
 
+router.get(
+  '/policy',
+  authorize('admin', 'hr', 'manager'),
+  attendanceController.getPolicy
+);
+router.put(
+  '/policy',
+  authorize('admin', 'hr'),
+  validate(updatePolicyValidation),
+  attendanceController.updatePolicy
+);
 router.post('/check-in', validate(checkInValidation), attendanceController.checkIn);
 router.patch('/check-out', validate(checkOutValidation), attendanceController.checkOut);
 router.get('/my', validate(listAttendanceValidation), attendanceController.getMyAttendance);

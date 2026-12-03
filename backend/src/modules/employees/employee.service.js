@@ -304,7 +304,7 @@ export const employeeService = {
 
       const savedEmployee = await employeeRepository.updateById(id, updateFields, session);
 
-      if (payload.employmentStatus) {
+      if (payload.employmentStatus && linkedUser) {
         const shouldBeActive = !['inactive', 'terminated'].includes(payload.employmentStatus);
         await userRepository.updateById(
           linkedUser._id || linkedUser,
@@ -318,6 +318,15 @@ export const employeeService = {
             withSessionOption(session)
           );
         }
+      } else if (
+        payload.employmentStatus &&
+        ['inactive', 'terminated'].includes(payload.employmentStatus)
+      ) {
+        await Department.updateMany(
+          { departmentHead: existing._id },
+          { $set: { departmentHead: null } },
+          withSessionOption(session)
+        );
       }
 
       return savedEmployee;
@@ -352,7 +361,8 @@ export const employeeService = {
     }
 
     const linkedUser = employee.userId;
-    if (String(linkedUser._id || linkedUser) === String(actorUser._id)) {
+    const linkedUserId = linkedUser?._id || linkedUser || null;
+    if (linkedUserId && String(linkedUserId) === String(actorUser._id)) {
       throw new ApiError(400, 'You cannot deactivate your own employee record.');
     }
 
@@ -387,7 +397,9 @@ export const employeeService = {
           withSessionOption(session)
         );
         await employeeRepository.deleteById(employee._id, session);
-        await userRepository.updateById(linkedUser._id, { isActive: false }, session);
+        if (linkedUserId) {
+          await userRepository.updateById(linkedUserId, { isActive: false }, session);
+        }
       });
 
       await recordAuditLog({
@@ -408,7 +420,9 @@ export const employeeService = {
         { employmentStatus: 'inactive' },
         session
       );
-      await userRepository.updateById(linkedUser._id, { isActive: false }, session);
+      if (linkedUserId) {
+        await userRepository.updateById(linkedUserId, { isActive: false }, session);
+      }
       await Department.updateMany(
         { departmentHead: employee._id },
         { $set: { departmentHead: null } },

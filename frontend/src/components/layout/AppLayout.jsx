@@ -6,15 +6,17 @@ import { toast } from 'sonner';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileNavigation from './MobileNavigation';
+import { RealtimeProvider, useRealtime } from '../../app/RealtimeContext';
 import { getNotifications } from '../../features/notifications/notificationsApi';
 import { getMeRequest } from '../../features/auth/authApi';
 import { setAuthSession } from '../../features/auth/authSlice';
 import { useAuth } from '../../hooks/useAuth';
 
-export const AppLayout = () => {
+const AppLayoutInner = () => {
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
+  const { wsConnected } = useRealtime();
   const lastTopIdRef = useRef(undefined);
   const lastUnreadRef = useRef(undefined);
 
@@ -23,7 +25,7 @@ export const AppLayout = () => {
     queryFn: () => getNotifications({ page: 1, limit: 5 }),
     enabled: isAuthenticated,
     staleTime: 5 * 1000,
-    refetchInterval: 10 * 1000,
+    refetchInterval: wsConnected ? 60 * 1000 : 12 * 1000,
     refetchOnWindowFocus: true,
   });
 
@@ -89,8 +91,8 @@ export const AppLayout = () => {
       <MobileNavigation unreadCount={unreadCount} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header unreadCount={unreadCount} />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-7xl">
+        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full min-w-0 max-w-7xl">
             <Outlet />
           </div>
         </main>
@@ -98,5 +100,11 @@ export const AppLayout = () => {
     </div>
   );
 };
+
+export const AppLayout = () => (
+  <RealtimeProvider>
+    <AppLayoutInner />
+  </RealtimeProvider>
+);
 
 export default AppLayout;

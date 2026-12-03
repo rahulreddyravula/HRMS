@@ -13,6 +13,7 @@ import {
   forgotPasswordValidation,
   loginValidation,
   resetPasswordValidation,
+  verifyTwoFactorValidation,
 } from './auth.validation.js';
 
 const router = Router();
@@ -41,5 +42,25 @@ router.post(
   validate(resetPasswordValidation),
   authController.resetPassword
 );
+router.post('/2fa/setup', authenticate, sensitiveMutationLimiter, authController.setupTwoFactor);
+router.post(
+  '/2fa/enable',
+  authenticate,
+  sensitiveMutationLimiter,
+  validate(verifyTwoFactorValidation),
+  authController.enableTwoFactor
+);
+router.post(
+  '/2fa/disable',
+  authenticate,
+  sensitiveMutationLimiter,
+  validate(verifyTwoFactorValidation),
+  authController.disableTwoFactor
+);
+
+router.get('/sso/providers', authController.getSsoProviders);
+router.get('/sso/:provider/start', authLimiter, authController.startSso);
+router.get('/sso/:provider/callback', authLimiter, authController.ssoOAuthCallback);
+router.post('/sso/saml/acs', authLimiter, authController.ssoSamlAcs);
 
 export default router;

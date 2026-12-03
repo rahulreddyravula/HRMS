@@ -7,6 +7,8 @@ import { LEAVE_BALANCE_FIELD_MAP } from './leave.model.js';
 import leaveRepository from './leave.repository.js';
 import { notificationService } from '../notifications/notification.service.js';
 import { recordAuditLog } from '../audit/auditLog.service.js';
+import redisManager from '../../utils/redisClient.js';
+import realtimeHub from '../../utils/realtimeHub.js';
 
 const MAX_LEAVE_DAYS_PER_REQUEST = 60;
 
@@ -123,6 +125,12 @@ export const leaveService = {
         endDateKey,
       },
     });
+
+    await Promise.all([
+      redisManager.cacheInvalidatePrefix('dashboard:'),
+      redisManager.cacheInvalidatePrefix('radar:'),
+    ]);
+    realtimeHub.emitDomainUpdate('leaves', { action: 'applied', leaveId: leave._id });
 
     return leaveRepository.findById(leave._id);
   },
@@ -377,6 +385,12 @@ export const leaveService = {
       req,
     });
 
+    await Promise.all([
+      redisManager.cacheInvalidatePrefix('dashboard:'),
+      redisManager.cacheInvalidatePrefix('radar:'),
+    ]);
+    realtimeHub.emitDomainUpdate('leaves', { action: 'approved', leaveId: leave._id });
+
     return updated;
   },
 
@@ -434,6 +448,12 @@ export const leaveService = {
       },
       req,
     });
+
+    await Promise.all([
+      redisManager.cacheInvalidatePrefix('dashboard:'),
+      redisManager.cacheInvalidatePrefix('radar:'),
+    ]);
+    realtimeHub.emitDomainUpdate('leaves', { action: 'rejected', leaveId: leave._id });
 
     return updated;
   },
@@ -522,6 +542,12 @@ export const leaveService = {
       },
       req,
     });
+
+    await Promise.all([
+      redisManager.cacheInvalidatePrefix('dashboard:'),
+      redisManager.cacheInvalidatePrefix('radar:'),
+    ]);
+    realtimeHub.emitDomainUpdate('leaves', { action: 'cancelled', leaveId: leave._id });
 
     return updated;
   },

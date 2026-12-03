@@ -6,6 +6,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
 import AttendanceChart from '../../components/charts/AttendanceChart';
+import ModulePulseBar from './ModulePulseBar';
 import { getManagerDashboard } from './dashboardApi';
 import { buildAttendanceChartData } from './dashboardHelpers';
 import { formatDateKeyDisplay, formatTimeOnly } from '../../utils/dateUtils';
@@ -81,6 +82,8 @@ export const ManagerDashboard = () => {
           tone="danger"
         />
       </div>
+
+      <ModulePulseBar />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <AttendanceChart

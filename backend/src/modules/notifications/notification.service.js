@@ -2,6 +2,7 @@ import notificationRepository from './notification.repository.js';
 import userRepository from '../users/user.repository.js';
 import { isMailerConfigured, sendNotificationEmails } from '../../utils/mailer.js';
 import ApiError from '../../utils/ApiError.js';
+import realtimeHub from '../../utils/realtimeHub.js';
 
 const dispatchEmailNotifications = async ({ recipientIds, title, message, type }) => {
   if (!isMailerConfigured() || !recipientIds?.length) return;
@@ -27,6 +28,7 @@ export const notificationService = {
       });
 
       if (created && recipientId) {
+        realtimeHub.emitNotification(recipientId, created);
         void dispatchEmailNotifications({
           recipientIds: [recipientId],
           title,
@@ -51,6 +53,14 @@ export const notificationService = {
         ...payload,
       }));
       const created = await notificationRepository.createMany(docs);
+
+      if (uniqueIds.length > 0) {
+        realtimeHub.emitNotification(uniqueIds, {
+          title: payload.title,
+          message: payload.message,
+          type: payload.type || 'system',
+        });
+      }
 
       void dispatchEmailNotifications({
         recipientIds: uniqueIds,

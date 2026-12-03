@@ -17,7 +17,13 @@ const apiClient = axios.create({
   },
 });
 
-const AUTH_SKIP_401_PATHS = ['/auth/login', '/auth/me', '/auth/forgot-password', '/auth/reset-password'];
+const AUTH_SKIP_401_PATHS = [
+  '/auth/login',
+  '/auth/me',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/sso/',
+];
 
 apiClient.interceptors.response.use(
   (response) => response,

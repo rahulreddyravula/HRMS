@@ -81,6 +81,35 @@ const env = Object.freeze({
       (process.env.SMTP_USER || '').trim() ||
       'PeopleHub HRMS <no-reply@peoplehub.local>',
   },
+  sso: {
+    redirectBaseUrl: (process.env.SSO_REDIRECT_BASE_URL || `http://localhost:${parsePositiveInt(process.env.PORT, 5000)}/api/v1/auth/sso`).trim(),
+    googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
+    googleClientSecret: (process.env.GOOGLE_CLIENT_SECRET || '').trim(),
+    microsoftClientId: (process.env.MICROSOFT_CLIENT_ID || '').trim(),
+    microsoftClientSecret: (process.env.MICROSOFT_CLIENT_SECRET || '').trim(),
+    microsoftTenantId: (process.env.MICROSOFT_TENANT_ID || 'common').trim(),
+    samlEntryPoint: (process.env.SAML_ENTRY_POINT || '').trim(),
+    samlIssuer: (process.env.SAML_ISSUER || 'peoplehub-hrms-sp').trim(),
+    samlCertPem: (process.env.SAML_CERT_PEM || '').replace(/\\n/g, '\n').trim(),
+  },
+  storage: {
+    provider:
+      (process.env.STORAGE_PROVIDER || '').trim() ||
+      ((process.env.S3_BUCKET || '').trim() && (process.env.S3_ACCESS_KEY_ID || '').trim()
+        ? 's3'
+        : 'mongodb'),
+    s3Bucket: (process.env.S3_BUCKET || '').trim(),
+    s3Region: (process.env.S3_REGION || 'us-east-1').trim(),
+    s3Endpoint: (process.env.S3_ENDPOINT || '').trim(),
+    s3AccessKeyId: (process.env.S3_ACCESS_KEY_ID || '').trim(),
+    s3SecretAccessKey: (process.env.S3_SECRET_ACCESS_KEY || '').trim(),
+    s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
+  },
+  redis: {
+    url: (process.env.REDIS_URL || '').trim(),
+    keyPrefix: (process.env.REDIS_KEY_PREFIX || 'peoplehub:').trim(),
+  },
+  paymentWebhookSecret: (process.env.PAYMENT_WEBHOOK_SECRET || '').trim(),
 });
 
 export default env;

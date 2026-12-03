@@ -4,7 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Pencil } from 'lucide-react';
+import { Clock, MapPin, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import Button from '../../components/common/Button';
 import DataTable from '../../components/common/DataTable';
@@ -12,7 +12,12 @@ import Input from '../../components/common/Input';
 import Modal from '../../components/common/Modal';
 import Select from '../../components/common/Select';
 import StatusBadge from '../../components/common/StatusBadge';
-import { correctAttendance, getAllAttendance } from './attendanceApi';
+import {
+  correctAttendance,
+  getAllAttendance,
+  getAttendancePolicy,
+  updateAttendancePolicy,
+} from './attendanceApi';
 import { getDepartments } from '../departments/departmentApi';
 import { getEmployees } from '../employees/employeeApi';
 import { useAuth } from '../../hooks/useAuth';
@@ -62,6 +67,31 @@ export const AttendanceManagement = () => {
   const [employeeId, setEmployeeId] = useState('');
   const [status, setStatus] = useState('');
   const [editingRecord, setEditingRecord] = useState(null);
+  const [policyModalOpen, setPolicyModalOpen] = useState(false);
+  const [policyForm, setPolicyForm] = useState({
+    geofenceEnabled: false,
+    officeLatitude: '0',
+    officeLongitude: '0',
+    radiusMeters: '500',
+    ipAllowlistText: '',
+    standardDailyMinutes: '480',
+  });
+
+  const policyQuery = useQuery({
+    queryKey: ['attendance', 'policy'],
+    queryFn: getAttendancePolicy,
+    enabled: canCorrect,
+  });
+
+  const policyMutation = useMutation({
+    mutationFn: updateAttendancePolicy,
+    onSuccess: () => {
+      toast.success('Attendance geofence & IP policy updated.');
+      setPolicyModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['attendance', 'policy'] });
+    },
+    onError: (err) => toast.error(extractApiErrorMessage(err)),
+  });
 
   const { data: deptRes } = useQuery({
     queryKey: ['departments', 'attendance-filter'],
@@ -211,11 +241,33 @@ export const AttendanceManagement = () => {
           </p>
         </div>
 
-        <Link to="/attendance/my">
-          <Button variant="secondary" leftIcon={<Clock className="h-4 w-4" />}>
-            My Attendance & Check-In
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {canCorrect && (
+            <Button
+              variant="secondary"
+              leftIcon={<MapPin className="h-4 w-4" />}
+              onClick={() => {
+                const p = policyQuery.data?.data?.policy || {};
+                setPolicyForm({
+                  geofenceEnabled: Boolean(p.geofenceEnabled),
+                  officeLatitude: String(p.officeLatitude ?? 0),
+                  officeLongitude: String(p.officeLongitude ?? 0),
+                  radiusMeters: String(p.radiusMeters ?? 500),
+                  ipAllowlistText: (p.ipAllowlist || []).join(', '),
+                  standardDailyMinutes: String(p.standardDailyMinutes ?? 480),
+                });
+                setPolicyModalOpen(true);
+              }}
+            >
+              Geofence & IP Policy
+            </Button>
+          )}
+          <Link to="/attendance/my">
+            <Button variant="secondary" leftIcon={<Clock className="h-4 w-4" />}>
+              My Attendance & Check-In
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="ph-filter-bar grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -364,6 +416,106 @@ export const AttendanceManagement = () => {
             {errors.notes?.message && (
               <p className="mt-1 text-xs font-medium text-danger">{errors.notes.message}</p>
             )}
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={policyModalOpen}
+        onClose={() => setPolicyModalOpen(false)}
+        title="Geofence & IP Attendance Policy"
+        description="Configure office GPS boundaries, IP allowlisting, and standard shift daily minutes."
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const ipAllowlist = policyForm.ipAllowlistText
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            policyMutation.mutate({
+              geofenceEnabled: policyForm.geofenceEnabled,
+              officeLatitude: Number(policyForm.officeLatitude) || 0,
+              officeLongitude: Number(policyForm.officeLongitude) || 0,
+              radiusMeters: Number(policyForm.radiusMeters) || 500,
+              ipAllowlist,
+              standardDailyMinutes: Number(policyForm.standardDailyMinutes) || 480,
+            });
+          }}
+          className="space-y-4"
+        >
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              checked={policyForm.geofenceEnabled}
+              onChange={(e) =>
+                setPolicyForm((p) => ({ ...p, geofenceEnabled: e.target.checked }))
+              }
+              className="h-4 w-4 rounded border-border text-primary"
+            />
+            <span>Enforce GPS Geofence on Employee Check-In</span>
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Input
+              label="Office Latitude"
+              type="number"
+              step="any"
+              value={policyForm.officeLatitude}
+              onChange={(e) =>
+                setPolicyForm((p) => ({ ...p, officeLatitude: e.target.value }))
+              }
+            />
+            <Input
+              label="Office Longitude"
+              type="number"
+              step="any"
+              value={policyForm.officeLongitude}
+              onChange={(e) =>
+                setPolicyForm((p) => ({ ...p, officeLongitude: e.target.value }))
+              }
+            />
+            <Input
+              label="Radius (meters)"
+              type="number"
+              min="50"
+              max="50000"
+              value={policyForm.radiusMeters}
+              onChange={(e) =>
+                setPolicyForm((p) => ({ ...p, radiusMeters: e.target.value }))
+              }
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input
+              label="Standard Work Minutes / Day"
+              type="number"
+              min="60"
+              max="960"
+              value={policyForm.standardDailyMinutes}
+              onChange={(e) =>
+                setPolicyForm((p) => ({ ...p, standardDailyMinutes: e.target.value }))
+              }
+            />
+            <Input
+              label="Allowed Office IPs (comma-separated)"
+              value={policyForm.ipAllowlistText}
+              onChange={(e) =>
+                setPolicyForm((p) => ({ ...p, ipAllowlistText: e.target.value }))
+              }
+              placeholder="203.0.113.10, 198.51.100.5"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setPolicyModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={policyMutation.isPending}>
+              Save Policy
+            </Button>
           </div>
         </form>
       </Modal>

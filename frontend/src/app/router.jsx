@@ -30,6 +30,19 @@ const NotificationsPage = lazy(() =>
   import('../features/notifications/NotificationsPage')
 );
 const SettingsPage = lazy(() => import('../features/settings/SettingsPage'));
+const PayrollPage = lazy(() => import('../features/payroll/PayrollPage'));
+const OrgAndPerformancePage = lazy(() =>
+  import('../features/performance/OrgAndPerformancePage')
+);
+const FinancePage = lazy(() => import('../features/finance/FinancePage'));
+const WorkspaceHubPage = lazy(() =>
+  import('../features/collaboration/WorkspaceHubPage')
+);
+const BurnoutRadarPage = lazy(() => import('../features/radar/BurnoutRadarPage'));
+const ShiftsAndHolidaysPage = lazy(() =>
+  import('../features/shifts/ShiftsAndHolidaysPage')
+);
+const TalentPage = lazy(() => import('../features/talent/TalentPage'));
 
 const LazyPage = ({ children }) => (
   <Suspense fallback={<LoadingSpinner label="Loading page..." />}>{children}</Suspense>
@@ -183,6 +196,62 @@ export const router = createBrowserRouter([
             element: (
               <LazyPage>
                 <ApplyLeave />
+              </LazyPage>
+            ),
+          },
+          {
+            path: '/payroll',
+            element: (
+              <LazyPage>
+                <PayrollPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: '/performance',
+            element: (
+              <LazyPage>
+                <OrgAndPerformancePage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: '/finance',
+            element: (
+              <LazyPage>
+                <FinancePage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: '/workspace',
+            element: (
+              <LazyPage>
+                <WorkspaceHubPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: '/radar',
+            element: (
+              <LazyPage>
+                <BurnoutRadarPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: '/shifts',
+            element: (
+              <LazyPage>
+                <ShiftsAndHolidaysPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: '/talent',
+            element: (
+              <LazyPage>
+                <TalentPage />
               </LazyPage>
             ),
           },

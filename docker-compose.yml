@@ -1,0 +1,74 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: peoplehub-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    container_name: peoplehub-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: peoplehub-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-peoplehub}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-peoplehubsecret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: peoplehub-backend
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+      - redis
+      - minio
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: mongodb://mongodb:27017/peoplehub
+      REDIS_URL: redis://redis:6379
+      CLIENT_URL: http://localhost:5173
+      JWT_SECRET: ${JWT_SECRET:-change_this_docker_jwt_secret_to_at_least_64_random_hex_chars_now}
+      STORAGE_PROVIDER: s3
+      S3_BUCKET: ${S3_BUCKET:-peoplehub-docs}
+      S3_REGION: us-east-1
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-peoplehub}
+      S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-peoplehubsecret}
+      S3_FORCE_PATH_STYLE: "true"
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: peoplehub-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo_data:
+  redis_data:
+  minio_data:

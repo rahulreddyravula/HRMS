@@ -1,4 +1,4 @@
-import { ROLES } from './constants';
+import { ROLES } from './constants.js';
 
 export const hasAnyRole = (role, allowedRoles = []) => {
   if (!role) return false;
@@ -34,6 +34,25 @@ export const canManageUsers = (role) => hasAnyRole(role, [ROLES.ADMIN, ROLES.HR]
 export const canViewAuditLogs = (role) => hasAnyRole(role, [ROLES.ADMIN]);
 
 export const canCreateAdminRole = (role) => hasAnyRole(role, [ROLES.ADMIN]);
+
+export const canManagePayroll = (role) => hasAnyRole(role, [ROLES.ADMIN, ROLES.HR]);
+
+export const canViewTeamPayroll = (role) =>
+  hasAnyRole(role, [ROLES.ADMIN, ROLES.HR, ROLES.MANAGER]);
+
+export const canConductReviews = (role) =>
+  hasAnyRole(role, [ROLES.ADMIN, ROLES.HR, ROLES.MANAGER]);
+
+export const canManageFinance = (role) => hasAnyRole(role, [ROLES.ADMIN, ROLES.HR]);
+
+export const canReviewExpenses = (role) =>
+  hasAnyRole(role, [ROLES.ADMIN, ROLES.HR, ROLES.MANAGER]);
+
+export const canManageChannels = (role) =>
+  hasAnyRole(role, [ROLES.ADMIN, ROLES.HR, ROLES.MANAGER]);
+
+export const canSendWellnessNudge = (role) =>
+  hasAnyRole(role, [ROLES.ADMIN, ROLES.HR, ROLES.MANAGER]);
 
 export const getDefaultDashboardPath = (role) => {
   switch (role) {

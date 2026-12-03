@@ -15,6 +15,7 @@ import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
+import ModulePulseBar from './ModulePulseBar';
 import { getEmployeeDashboard } from './dashboardApi';
 import { checkIn, checkOut } from '../attendance/attendanceApi';
 import { formatDateKeyDisplay, formatTimeOnly } from '../../utils/dateUtils';
@@ -179,6 +180,8 @@ export const EmployeeDashboard = () => {
           tone="success"
         />
       </div>
+
+      <ModulePulseBar />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="ph-card-padded">

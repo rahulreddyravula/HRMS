@@ -7,6 +7,14 @@ export const NOTIFICATION_TYPES = Object.freeze([
   'leave_cancelled',
   'employee_created',
   'account_updated',
+  'payroll_paid',
+  'expense_reviewed',
+  'task_assigned',
+  'wellness_nudge',
+  'review_finalized',
+  'announcement',
+  'mention',
+  'meeting_invite',
   'system',
 ]);
 

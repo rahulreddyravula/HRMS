@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { toast } from 'sonner';
 import Button from '../../components/common/Button';
@@ -11,7 +11,12 @@ import Input from '../../components/common/Input';
 import { useAuth } from '../../hooks/useAuth';
 import { getDefaultDashboardPath } from '../../utils/permissions';
 import { extractApiErrorMessage } from '../../utils/formatters';
-import { loginRequest } from './authApi';
+import {
+  getMeRequest,
+  getSsoProvidersRequest,
+  loginRequest,
+  startSsoRequest,
+} from './authApi';
 import { setAuthSession } from './authSlice';
 
 const REMEMBERED_EMAIL_KEY = 'peoplehub_remembered_email';
@@ -19,6 +24,7 @@ const REMEMBERED_EMAIL_KEY = 'peoplehub_remembered_email';
 const loginSchema = z.object({
   email: z.string().trim().email('Please enter a valid work email address'),
   password: z.string().min(1, 'Password is required'),
+  totpCode: z.string().trim().optional(),
   rememberMe: z.boolean().optional(),
 });
 
@@ -28,6 +34,62 @@ export const LoginPage = () => {
   const location = useLocation();
   const { isAuthenticated, role } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
+  const [ssoProviders, setSsoProviders] = useState({
+    google: false,
+    microsoft: false,
+    saml: false,
+  });
+  const [ssoLoading, setSsoLoading] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    getSsoProvidersRequest()
+      .then((res) => {
+        if (active && res?.data?.providers) {
+          setSsoProviders(res.data.providers);
+        }
+      })
+      .catch(() => {});
+
+    const params = new URLSearchParams(location.search);
+    const ssoStatus = params.get('sso');
+    const ssoError = params.get('sso_error');
+    if (ssoError) {
+      toast.error(ssoError);
+    } else if (ssoStatus === 'success') {
+      getMeRequest()
+        .then((res) => {
+          if (!active || !res?.data) return;
+          dispatch(setAuthSession(res.data));
+          toast.success('Signed in via Enterprise SSO');
+          navigate(getDefaultDashboardPath(res.data.user.role), { replace: true });
+        })
+        .catch(() => {
+          toast.error('SSO session could not be verified.');
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [dispatch, location.search, navigate]);
+
+  const handleSsoClick = async (provider) => {
+    setSsoLoading(provider);
+    try {
+      const res = await startSsoRequest(provider);
+      const url = res?.data?.authorizeUrl;
+      if (url) {
+        window.location.assign(url);
+        return;
+      }
+      toast.error('SSO authorization URL was not returned.');
+    } catch (error) {
+      toast.error(extractApiErrorMessage(error, `${provider.toUpperCase()} SSO is unavailable.`));
+    } finally {
+      setSsoLoading('');
+    }
+  };
 
   const savedEmail = (() => {
     try {
@@ -59,7 +121,14 @@ export const LoginPage = () => {
       const response = await loginRequest({
         email: values.email,
         password: values.password,
+        ...(values.totpCode ? { totpCode: values.totpCode } : {}),
       });
+
+      if (response.data?.requiresTwoFactor) {
+        setRequiresTwoFactor(true);
+        toast.info('Enter your 6-digit authenticator verification code.');
+        return;
+      }
 
       try {
         if (values.rememberMe) {
@@ -140,6 +209,19 @@ export const LoginPage = () => {
               {...register('password')}
             />
 
+            {requiresTwoFactor && (
+              <Input
+                label="2FA Authenticator Code"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="6-digit code"
+                required
+                error={errors.totpCode?.message}
+                {...register('totpCode')}
+              />
+            )}
+
             <div className="flex items-center justify-between gap-2">
               <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
                 <input
@@ -168,6 +250,40 @@ export const LoginPage = () => {
               Sign in
             </Button>
           </form>
+
+          <div className="mt-5">
+            <div className="relative flex items-center py-2">
+              <div className="grow border-t border-border" />
+              <span className="mx-3 shrink text-[11px] font-medium uppercase tracking-wider text-muted">
+                Or continue with Enterprise SSO
+              </span>
+              <div className="grow border-t border-border" />
+            </div>
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[
+                { key: 'google', label: 'Google' },
+                { key: 'microsoft', label: 'Microsoft' },
+                { key: 'saml', label: 'SAML 2.0' },
+              ].map((item) => (
+                <Button
+                  key={item.key}
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  isLoading={ssoLoading === item.key}
+                  title={
+                    ssoProviders[item.key]
+                      ? `Sign in with ${item.label}`
+                      : `Configure ${item.label.toUpperCase()} SSO credentials in backend .env`
+                  }
+                  onClick={() => handleSsoClick(item.key)}
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  {item.label}
+                </Button>
+              ))}
+            </div>
+          </div>
 
           <div className="mt-6 flex items-center gap-2 rounded-lg border border-border bg-surface-subtle px-3.5 py-2.5 text-xs text-muted">
             <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />

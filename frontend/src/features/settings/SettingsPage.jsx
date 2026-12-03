@@ -3,7 +3,21 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, EyeOff, KeyRound, Monitor, Moon, Palette, Shield, Sun, UserCog } from 'lucide-react';
+import {
+  Download,
+  Eye,
+  EyeOff,
+  FileUp,
+  KeyRound,
+  Monitor,
+  Moon,
+  Palette,
+  Shield,
+  ShieldCheck,
+  Sun,
+  Trash2,
+  UserCog,
+} from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import { setThemeAccent, setThemeMode } from '../../app/uiSlice';
@@ -13,7 +27,18 @@ import DataTable from '../../components/common/DataTable';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
 import StatusBadge from '../../components/common/StatusBadge';
-import { changePasswordRequest } from '../auth/authApi';
+import {
+  changePasswordRequest,
+  disableTwoFactorRequest,
+  enableTwoFactorRequest,
+  setupTwoFactorRequest,
+} from '../auth/authApi';
+import {
+  deleteDocument,
+  downloadDocumentFile,
+  listDocuments,
+  uploadDocument,
+} from '../documents/documentsApi';
 import { getAuditLogs, getUsers, updateUserRole, updateUserStatus } from './settingsApi';
 import { useAuth } from '../../hooks/useAuth';
 import { canManageUsers, canViewAuditLogs } from '../../utils/permissions';
@@ -54,6 +79,12 @@ export const SettingsPage = () => {
   const [usersPage, setUsersPage] = useState(1);
   const [auditPage, setAuditPage] = useState(1);
   const [showPasswords, setShowPasswords] = useState(false);
+  const [twoFaSetup, setTwoFaSetup] = useState(null);
+  const [twoFaCode, setTwoFaCode] = useState('');
+  const [twoFaEnabledLocal, setTwoFaEnabledLocal] = useState(
+    Boolean(user?.twoFactorEnabled)
+  );
+  const [docCategory, setDocCategory] = useState('certificate');
 
   const {
     register,
@@ -84,6 +115,59 @@ export const SettingsPage = () => {
     queryKey: ['audit-logs', { page: auditPage }],
     queryFn: () => getAuditLogs({ page: auditPage, limit: 10 }),
     enabled: isAdmin,
+  });
+
+  const docsQuery = useQuery({
+    queryKey: ['documents'],
+    queryFn: listDocuments,
+  });
+
+  const setup2faMutation = useMutation({
+    mutationFn: setupTwoFactorRequest,
+    onSuccess: (res) => {
+      setTwoFaSetup(res.data);
+      toast.info('Secret generated. Add it to your authenticator app and verify.');
+    },
+    onError: (err) => toast.error(extractApiErrorMessage(err)),
+  });
+
+  const enable2faMutation = useMutation({
+    mutationFn: enableTwoFactorRequest,
+    onSuccess: () => {
+      setTwoFaEnabledLocal(true);
+      setTwoFaSetup(null);
+      setTwoFaCode('');
+      toast.success('Two-factor authentication enabled!');
+    },
+    onError: (err) => toast.error(extractApiErrorMessage(err)),
+  });
+
+  const disable2faMutation = useMutation({
+    mutationFn: disableTwoFactorRequest,
+    onSuccess: () => {
+      setTwoFaEnabledLocal(false);
+      setTwoFaCode('');
+      toast.success('Two-factor authentication disabled.');
+    },
+    onError: (err) => toast.error(extractApiErrorMessage(err)),
+  });
+
+  const uploadDocMutation = useMutation({
+    mutationFn: uploadDocument,
+    onSuccess: () => {
+      toast.success('Document uploaded.');
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+    },
+    onError: (err) => toast.error(extractApiErrorMessage(err)),
+  });
+
+  const deleteDocMutation = useMutation({
+    mutationFn: deleteDocument,
+    onSuccess: () => {
+      toast.success('Document deleted.');
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+    },
+    onError: (err) => toast.error(extractApiErrorMessage(err)),
   });
 
   const toggleStatusMutation = useMutation({
@@ -239,10 +323,10 @@ export const SettingsPage = () => {
                       type="button"
                       onClick={() => dispatch(setThemeMode(m.id))}
                       aria-pressed={active}
-                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors sm:flex-initial ${
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-xs transition-colors sm:flex-initial ${
                         active
-                          ? 'bg-surface text-ink shadow-sm'
-                          : 'text-muted hover:text-ink'
+                          ? 'bg-primary font-semibold text-white shadow-sm'
+                          : 'font-medium text-muted hover:bg-surface hover:text-ink'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -264,10 +348,10 @@ export const SettingsPage = () => {
                       type="button"
                       onClick={() => dispatch(setThemeAccent(item.id))}
                       aria-pressed={active}
-                      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
                         active
-                          ? 'border-primary bg-primary-light text-primary'
-                          : 'border-border bg-surface text-ink hover:bg-surface-subtle'
+                          ? 'border-primary bg-primary-light font-semibold text-primary ring-1 ring-primary shadow-sm'
+                          : 'border-border bg-surface font-medium text-ink hover:bg-surface-subtle'
                       }`}
                     >
                       <span
@@ -281,6 +365,155 @@ export const SettingsPage = () => {
                 })}
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="ph-card-section">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="ph-section-title flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <span>Two-Factor Authentication (2FA)</span>
+            </h2>
+            <StatusBadge
+              status={twoFaEnabledLocal ? 'active' : 'inactive'}
+              label={twoFaEnabledLocal ? 'Enabled' : 'Disabled'}
+            />
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Protect your account with a 6-digit TOTP authenticator code at sign-in.
+          </p>
+
+          {!twoFaEnabledLocal ? (
+            <div className="mt-4 space-y-3">
+              {!twoFaSetup ? (
+                <Button
+                  size="sm"
+                  onClick={() => setup2faMutation.mutate()}
+                  isLoading={setup2faMutation.isPending}
+                >
+                  Setup 2FA Secret
+                </Button>
+              ) : (
+                <div className="space-y-3 rounded-lg border border-border bg-surface-subtle p-3 text-xs">
+                  <p className="font-semibold text-ink">
+                    Secret Key: <code className="select-all text-primary">{twoFaSetup.secret}</code>
+                  </p>
+                  <p className="break-all text-muted">URI: {twoFaSetup.otpauthUri}</p>
+                  <div className="flex items-end gap-2">
+                    <Input
+                      label="6-Digit Code"
+                      maxLength={6}
+                      value={twoFaCode}
+                      onChange={(e) => setTwoFaCode(e.target.value)}
+                      placeholder="123456"
+                    />
+                    <Button
+                      size="sm"
+                      onClick={() => enable2faMutation.mutate(twoFaCode)}
+                      isLoading={enable2faMutation.isPending}
+                    >
+                      Verify & Enable
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mt-4 flex items-end gap-2">
+              <Input
+                label="Enter current 6-digit code to disable"
+                maxLength={6}
+                value={twoFaCode}
+                onChange={(e) => setTwoFaCode(e.target.value)}
+                placeholder="123456"
+              />
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => disable2faMutation.mutate(twoFaCode)}
+                isLoading={disable2faMutation.isPending}
+              >
+                Disable 2FA
+              </Button>
+            </div>
+          )}
+        </section>
+
+        <section className="ph-card-section">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="ph-section-title flex items-center gap-2">
+              <FileUp className="h-4 w-4 text-primary" />
+              <span>Document Vault (Uploads)</span>
+            </h2>
+            <div className="flex items-center gap-2">
+              <Select
+                size="sm"
+                containerClassName="w-36"
+                value={docCategory}
+                onChange={(e) => setDocCategory(e.target.value)}
+                options={[
+                  { value: 'certificate', label: 'Certificate' },
+                  { value: 'contract', label: 'Contract' },
+                  { value: 'receipt', label: 'Receipt' },
+                  { value: 'resume', label: 'Resume' },
+                  { value: 'other', label: 'Other' },
+                ]}
+                placeholder=""
+              />
+              <label className="ph-btn ph-btn-secondary ph-btn-sm cursor-pointer">
+                <span>Upload File</span>
+                <input
+                  type="file"
+                  className="hidden"
+                  accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.csv"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      uploadDocMutation.mutate({ file, category: docCategory });
+                      e.target.value = '';
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            {(docsQuery.data?.data?.documents || []).length === 0 ? (
+              <p className="text-xs text-muted">
+                No documents uploaded yet (supports PNG, JPG, WEBP, PDF, TXT, CSV up to 2 MB).
+              </p>
+            ) : (
+              (docsQuery.data?.data?.documents || []).slice(0, 6).map((doc) => (
+                <div
+                  key={doc._id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink">{doc.fileName}</p>
+                    <p className="text-muted">
+                      {doc.category} • {(doc.sizeBytes / 1024).toFixed(1)} KB
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => downloadDocumentFile(doc._id, doc.fileName)}
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => deleteDocMutation.mutate(doc._id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 text-danger" />
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
       </div>

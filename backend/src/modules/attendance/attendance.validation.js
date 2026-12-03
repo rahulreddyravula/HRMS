@@ -10,6 +10,8 @@ export const checkInValidation = {
   body: z
     .object({
       notes: z.string().trim().max(500).optional(),
+      latitude: z.coerce.number().min(-90).max(90).optional().nullable(),
+      longitude: z.coerce.number().min(-180).max(180).optional().nullable(),
     })
     .strict()
     .optional()
@@ -20,10 +22,23 @@ export const checkOutValidation = {
   body: z
     .object({
       notes: z.string().trim().max(500).optional(),
+      latitude: z.coerce.number().min(-90).max(90).optional().nullable(),
+      longitude: z.coerce.number().min(-180).max(180).optional().nullable(),
     })
     .strict()
     .optional()
     .default({}),
+};
+
+export const updatePolicyValidation = {
+  body: z.object({
+    geofenceEnabled: z.boolean().default(false),
+    officeLatitude: z.coerce.number().min(-90).max(90).default(0),
+    officeLongitude: z.coerce.number().min(-180).max(180).default(0),
+    radiusMeters: z.coerce.number().min(50).max(50000).default(500),
+    ipAllowlist: z.array(z.string().trim().min(1).max(64)).default([]),
+    standardDailyMinutes: z.coerce.number().int().min(60).max(960).default(480),
+  }),
 };
 
 export const attendanceIdValidation = {

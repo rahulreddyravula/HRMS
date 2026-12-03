@@ -1,8 +1,27 @@
 import apiClient from '../../services/apiClient';
 import { API_ENDPOINTS } from '../../services/apiEndpoints';
 
-export const loginRequest = async ({ email, password }) => {
-  const response = await apiClient.post(API_ENDPOINTS.AUTH.LOGIN, { email, password });
+export const loginRequest = async ({ email, password, totpCode }) => {
+  const response = await apiClient.post(API_ENDPOINTS.AUTH.LOGIN, {
+    email,
+    password,
+    ...(totpCode ? { totpCode } : {}),
+  });
+  return response.data;
+};
+
+export const setupTwoFactorRequest = async () => {
+  const response = await apiClient.post(API_ENDPOINTS.AUTH.TWO_FACTOR_SETUP);
+  return response.data;
+};
+
+export const enableTwoFactorRequest = async (code) => {
+  const response = await apiClient.post(API_ENDPOINTS.AUTH.TWO_FACTOR_ENABLE, { code });
+  return response.data;
+};
+
+export const disableTwoFactorRequest = async (code) => {
+  const response = await apiClient.post(API_ENDPOINTS.AUTH.TWO_FACTOR_DISABLE, { code });
   return response.data;
 };
 
@@ -34,5 +53,15 @@ export const resetPasswordRequest = async ({ token, newPassword }) => {
     token,
     newPassword,
   });
+  return response.data;
+};
+
+export const getSsoProvidersRequest = async () => {
+  const response = await apiClient.get(API_ENDPOINTS.AUTH.SSO_PROVIDERS);
+  return response.data;
+};
+
+export const startSsoRequest = async (provider) => {
+  const response = await apiClient.get(API_ENDPOINTS.AUTH.SSO_START(provider));
   return response.data;
 };

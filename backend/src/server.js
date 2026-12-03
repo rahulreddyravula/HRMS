@@ -1,6 +1,9 @@
+import http from 'node:http';
 import app from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import env from './config/environment.js';
+import realtimeHub from './utils/realtimeHub.js';
+import redisManager from './utils/redisClient.js';
 
 let server;
 let isShuttingDown = false;
@@ -8,9 +11,13 @@ let isShuttingDown = false;
 const startServer = async () => {
   try {
     await connectDatabase();
-    server = app.listen(env.port, () => {
+    await redisManager.init();
+    await realtimeHub.initRedisAdapter();
+    server = http.createServer(app);
+    realtimeHub.attachToServer(server);
+    server.listen(env.port, () => {
       console.log(
-        `[Server] PeopleHub HRMS API running in ${env.nodeEnv} mode on http://localhost:${env.port}/api/v1`
+        `[Server] PeopleHub HRMS API & WebSocket running in ${env.nodeEnv} mode on http://localhost:${env.port}/api/v1`
       );
     });
   } catch (error) {
@@ -32,10 +39,12 @@ const shutdown = async (signal, exitCode = 0) => {
 
   if (server) {
     server.close(async () => {
+      await redisManager.shutdown();
       await disconnectDatabase();
       process.exit(exitCode);
     });
   } else {
+    await redisManager.shutdown();
     await disconnectDatabase();
     process.exit(exitCode);
   }
